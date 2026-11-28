@@ -181,13 +181,34 @@ export class DashboardService {
       questionAggs,
     );
 
-    // Planejamento sugerido do dia com base nas disciplinas reais do usuário
+    // Planejamento sugerido do dia com horários consistentes com a duração configurada
+    const periodStartMinutesMap: Record<string, number> = {
+      MORNING: 8 * 60,
+      AFTERNOON: 14 * 60,
+      NIGHT: 19 * 60,
+      FLEXIBLE: 9 * 60,
+    };
+    const plannedPerBlock = Math.max(
+      30,
+      Math.round((dailyGoalHours * 60) / Math.max(1, Math.min(4, subjects.length))),
+    );
+    const formatMinutesOfDay = (totalMins: number): string => {
+      const wrapped = ((totalMins % 1440) + 1440) % 1440;
+      const hh = String(Math.floor(wrapped / 60)).padStart(2, '0');
+      const mm = String(wrapped % 60).padStart(2, '0');
+      return `${hh}:${mm}`;
+    };
+
+    let cursorMinutes = periodStartMinutesMap[user.preferences.preferredPeriod] ?? 8 * 60;
     const dailyPlan = subjects.slice(0, 4).map((subj, idx) => {
       const completedToday = sessions.some(
         (s) => s.subjectId === subj.id && getDateKeyInTz(s.startedAt, timezone) === todayKey,
       );
       const firstOpenTopic = allTopics.find((t) => t.subjectId === subj.id && !t.isCompleted);
-      const startHour = 8 + idx * 3;
+      const startLabel = formatMinutesOfDay(cursorMinutes);
+      const endLabel = formatMinutesOfDay(cursorMinutes + plannedPerBlock);
+      cursorMinutes += plannedPerBlock + 15;
+
       return {
         id: `live-plan-${subj.id}`,
         subjectId: subj.id,
@@ -195,8 +216,8 @@ export class DashboardService {
         subjectColor: subj.color,
         topicTitle: firstOpenTopic?.title ?? 'Bloco prioritário da disciplina',
         studyType: idx % 2 === 0 ? ('THEORY' as const) : ('QUESTIONS' as const),
-        plannedMinutes: Math.max(30, Math.round((dailyGoalHours * 60) / Math.max(1, Math.min(4, subjects.length)))),
-        scheduledWindow: `${String(startHour).padStart(2, '0')}:00 — ${String(startHour + 1).padStart(2, '0')}:00`,
+        plannedMinutes: plannedPerBlock,
+        scheduledWindow: `${startLabel} — ${endLabel}`,
         completed: completedToday,
       };
     });
@@ -209,13 +230,14 @@ export class DashboardService {
           : dueKey === todayKey
             ? ('TODAY' as const)
             : ('UPCOMING' as const);
+      const [, dueMonth, dueDay] = dueKey.split('-');
       return {
         id: r.id,
         subjectName: r.subjectName,
         subjectColor: r.subjectColor,
         topicTitle: r.topicTitle,
         intervalLabel: r.intervalDays === 1 ? '24 horas' : `${r.intervalDays} dias`,
-        dueAtLabel: status === 'OVERDUE' ? 'Atrasada' : status === 'TODAY' ? 'Hoje' : dueKey,
+        dueAtLabel: status === 'OVERDUE' ? 'Atrasada' : status === 'TODAY' ? 'Hoje' : `${dueDay}/${dueMonth}`,
         status,
       };
     });

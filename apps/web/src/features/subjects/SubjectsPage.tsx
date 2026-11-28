@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  AlertTriangle,
   BookOpen,
   Check,
   ChevronDown,
@@ -23,7 +24,7 @@ import {
   type TopicItem,
 } from '@sinapse/shared';
 import type { z } from 'zod';
-import { LiquidGlassSurface, MagneticButton, Skeleton, SurfaceCard } from '@sinapse/ui';
+import { EmptyState, LiquidGlassSurface, MagneticButton, Skeleton, SurfaceCard } from '@sinapse/ui';
 import { PageTransition } from '@/components/PageTransition';
 import { useAuth } from '@/contexts/AuthContext';
 import { useStudyProfile } from '@/hooks/useStudyProfile';
@@ -59,7 +60,12 @@ export function SubjectsPage() {
   const [newTopicTitleBySubject, setNewTopicTitleBySubject] = useState<Record<string, string>>({});
   const [parentTopicSelection, setParentTopicSelection] = useState<Record<string, string | null>>({});
 
-  const { data: subjects = [], isLoading } = useQuery({
+  const {
+    data: subjects = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['subjects', isAuthenticated ? 'live' : 'demo'],
     queryFn: () => listSubjects(isAuthenticated),
   });
@@ -260,20 +266,30 @@ export function SubjectsPage() {
             <Skeleton className="h-28 w-full" />
             <Skeleton className="h-28 w-full" />
           </div>
+        ) : isError ? (
+          <EmptyState
+            variant="error"
+            icon={<AlertTriangle className="h-5 w-5" />}
+            title="Erro ao carregar disciplinas"
+            description="Não foi possível buscar suas disciplinas no momento."
+            action={
+              <MagneticButton size="sm" variant="subtle" onClick={() => void refetch()}>
+                Tentar novamente
+              </MagneticButton>
+            }
+          />
         ) : subjects.length === 0 ? (
-          <SurfaceCard elevated padding="lg" className="text-center">
-            <BookOpen className="mx-auto h-8 w-8 text-[var(--sinapse-accent)]" />
-            <h2 className="mt-3 text-base font-semibold">Nenhuma disciplina cadastrada ainda</h2>
-            <p className="mt-1 text-xs text-[var(--sinapse-text-secondary)]">
-              Adicione sua primeira disciplina manualmente ou importe seu edital via CSV.
-            </p>
-            <div className="mt-4 flex justify-center gap-2.5">
+          <EmptyState
+            icon={<BookOpen className="h-6 w-6" />}
+            title="Nenhuma disciplina cadastrada ainda"
+            description="Adicione sua primeira disciplina pelo nome ou importe sua grade via CSV."
+            action={
               <MagneticButton size="sm" variant="primary" onClick={openCreateModal}>
                 <Plus className="h-3.5 w-3.5" />
                 Cadastrar disciplina
               </MagneticButton>
-            </div>
-          </SurfaceCard>
+            }
+          />
         ) : (
           <div className="space-y-3">
             {subjects.map((subj) => {

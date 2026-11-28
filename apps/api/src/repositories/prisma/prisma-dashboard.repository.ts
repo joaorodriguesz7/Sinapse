@@ -5,8 +5,8 @@ export function createPrismaDashboardRepository(prisma: PrismaClient): Dashboard
   return {
     async getPrimaryExam(userId) {
       return prisma.exam.findFirst({
-        where: { userId },
-        orderBy: [{ isPrimary: 'desc' }, { targetDate: 'asc' }],
+        where: { userId, isPrimary: true },
+        orderBy: [{ targetDate: 'asc' }],
         select: {
           id: true,
           title: true,

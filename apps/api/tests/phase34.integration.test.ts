@@ -267,6 +267,27 @@ describe('Sinapse API — Fases 3 e 4 (Calendário, Ciclos, Revisões, Questões
     expect(resolveRes.statusCode).toBe(200);
     expect(resolveRes.json().isResolved).toBe(true);
 
+    const goalRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/goals',
+      headers: { cookie: cookieHeader },
+      payload: {
+        title: 'Meta rápida para analytics',
+        periodType: 'DAILY',
+        metricType: 'NET_HOURS',
+        targetValue: 0.5,
+      },
+    });
+    expect(goalRes.statusCode).toBe(201);
+
+    const completeGoalRes = await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/goals/${goalRes.json().id}`,
+      headers: { cookie: cookieHeader },
+      payload: { isCompleted: true },
+    });
+    expect(completeGoalRes.statusCode).toBe(200);
+
     const analyticsRes = await app.inject({
       method: 'GET',
       url: '/api/v1/analytics?period=30d',
@@ -278,5 +299,6 @@ describe('Sinapse API — Fases 3 e 4 (Calendário, Ciclos, Revisões, Questões
     expect(analytics.consistencyHeatmap).toHaveLength(84);
     expect(analytics.productivityIndicators.resolvedMistakesRatePct).toBe(100);
     expect(analytics.studyTypeDistribution).toHaveLength(4);
+    expect(analytics.completedGoalsHistory.some((g: { targetLabel: string }) => g.targetLabel.includes('h líquidas'))).toBe(true);
   });
 });

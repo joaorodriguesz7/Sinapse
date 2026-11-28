@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createMistakeNoteSchema } from '@sinapse/shared';
-import { CheckCircle2, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { CheckCircle2, FileWarning, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
-import { Badge, LiquidGlassSurface, SurfaceCard } from '@sinapse/ui';
+import { Badge, EmptyState, LiquidGlassSurface, Skeleton, SurfaceCard } from '@sinapse/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   createMistakeNote,
@@ -237,13 +237,26 @@ export function MistakesPage({ embedded = false }: { embedded?: boolean }) {
           </div>
 
           {isLoading ? (
-            <SurfaceCard className="p-6 text-center text-sm text-zinc-400">
-              Carregando anotações...
-            </SurfaceCard>
+            <div className="space-y-3">
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full" />
+            </div>
           ) : filtered.length === 0 ? (
-            <SurfaceCard className="p-6 text-center text-sm text-zinc-400">
-              Nenhuma anotação de erro neste filtro.
-            </SurfaceCard>
+            <EmptyState
+              compact
+              variant={filterStatus !== 'ALL' ? 'search' : 'empty'}
+              icon={<FileWarning className="h-5 w-5" />}
+              title={
+                filterStatus !== 'ALL'
+                  ? 'Nenhuma anotação neste filtro'
+                  : 'Seu caderno de erros está vazio'
+              }
+              description={
+                filterStatus !== 'ALL'
+                  ? 'Altere o filtro acima para visualizar outros registros.'
+                  : 'Anote o motivo de um erro e a regra correta ao lado para nunca mais cair na mesma pegadinha.'
+              }
+            />
           ) : (
             filtered.map((note) => (
               <SurfaceCard key={note.id} className="space-y-3 p-5">

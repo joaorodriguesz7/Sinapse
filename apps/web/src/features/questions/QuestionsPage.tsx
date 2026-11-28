@@ -6,7 +6,7 @@ import { CheckCircle2, ChevronDown, ChevronUp, Plus, Target, Trash2 } from 'luci
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
-import { Badge, LiquidGlassSurface, SurfaceCard } from '@sinapse/ui';
+import { Badge, EmptyState, LiquidGlassSurface, Skeleton, SurfaceCard } from '@sinapse/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { useStudyProfile } from '@/hooks/useStudyProfile';
 import {
@@ -383,9 +383,26 @@ export function QuestionsPage({ embedded = false }: { embedded?: boolean }) {
 
           <div className="space-y-3">
             {isLoading ? (
-              <p className="text-sm text-zinc-400">Carregando histórico...</p>
+              <div className="space-y-3">
+                <Skeleton className="h-20 w-full" />
+                <Skeleton className="h-20 w-full" />
+              </div>
             ) : filteredLogs.length === 0 ? (
-              <p className="text-sm text-zinc-400">Nenhum registro encontrado.</p>
+              <EmptyState
+                compact
+                variant={boardFilter !== 'ALL' ? 'search' : 'empty'}
+                icon={<Target className="h-5 w-5" />}
+                title={
+                  boardFilter !== 'ALL'
+                    ? 'Nenhuma bateria para esta banca'
+                    : 'Nenhuma bateria de questões registrada'
+                }
+                description={
+                  boardFilter !== 'ALL'
+                    ? 'Selecione "Todas as bancas" para visualizar seu histórico completo.'
+                    : 'Preencha disciplina, total, acertos e erros ao lado para começar a acompanhar sua evolução.'
+                }
+              />
             ) : (
               filteredLogs.map((log) => (
                 <div

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
+  AlertTriangle,
   ArrowRight,
   CalendarClock,
   Flame,
@@ -11,6 +12,7 @@ import {
 import { formatHoursHuman, type DashboardPeriod } from '@sinapse/shared';
 import {
   AnimatedCounter,
+  EmptyState,
   MagneticButton,
   ProgressRing,
   Skeleton,
@@ -34,7 +36,7 @@ const PERIOD_OPTIONS: Array<{ value: DashboardPeriod; label: string }> = [
 
 export function DashboardPage() {
   const [period, setPeriod] = useState<DashboardPeriod>('7d');
-  const { data, isLoading } = useDashboardData(period);
+  const { data, isLoading, isError, refetch } = useDashboardData(period);
   const { user, isAuthenticated } = useAuth();
   const { openQuickSession, profile } = useWorkspace();
   const { isExamFocused, objectiveLabel } = useStudyProfile();
@@ -66,8 +68,20 @@ export function DashboardPage() {
           </Link>
         </div>
 
-        {/* Estado de Carregamento (Skeleton) */}
-        {isLoading || !data ? (
+        {/* Estado de Carregamento / Erro */}
+        {isError ? (
+          <EmptyState
+            variant="error"
+            icon={<AlertTriangle className="h-5 w-5" />}
+            title="Não foi possível carregar seu painel"
+            description="Ocorreu uma instabilidade ao buscar seus indicadores de estudo."
+            action={
+              <MagneticButton size="sm" variant="subtle" onClick={() => void refetch()}>
+                Tentar novamente
+              </MagneticButton>
+            }
+          />
+        ) : isLoading || !data ? (
           <div className="grid gap-4 md:grid-cols-12">
             <Skeleton className="h-44 md:col-span-5" />
             <Skeleton className="h-44 md:col-span-4" />
@@ -140,8 +154,8 @@ export function DashboardPage() {
                   </p>
                 </div>
 
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-2.5 py-1 text-xs font-medium text-amber-200">
-                  <Flame className="h-3.5 w-3.5 text-amber-300" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sinapse-warning)]/25 bg-[var(--sinapse-warning-soft)] px-2.5 py-1 text-xs font-medium text-[var(--sinapse-warning)]">
+                  <Flame className="h-3.5 w-3.5" />
                   <span className="font-mono tabular-nums">{data.kpis.streakDays}d</span>
                 </span>
               </div>
@@ -192,6 +206,13 @@ export function DashboardPage() {
                       </p>
                     </div>
                   </div>
+                  <Link
+                    to="/app/planejamento"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[var(--sinapse-accent)] hover:underline"
+                  >
+                    Ajustar data ou agenda
+                    <ArrowRight className="h-3 w-3" />
+                  </Link>
                 </>
               ) : (
                 <>
@@ -207,16 +228,15 @@ export function DashboardPage() {
                       próximas na sua fila de revisão
                     </p>
                   </div>
+                  <Link
+                    to="/app/revisoes"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[var(--sinapse-accent)] hover:underline"
+                  >
+                    Ver fila de revisões
+                    <ArrowRight className="h-3 w-3" />
+                  </Link>
                 </>
               )}
-
-              <Link
-                to="/app/revisoes"
-                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--sinapse-accent)] hover:underline"
-              >
-                Ver fila de revisões
-                <ArrowRight className="h-3 w-3" />
-              </Link>
             </SurfaceCard>
 
             {/* Card 4: Planejamento do Dia */}

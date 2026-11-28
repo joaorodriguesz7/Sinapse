@@ -69,6 +69,9 @@ describe('Sinapse Web — Fases 3 e 4 Tests', () => {
   it('renderiza /app/calendario com resumo, eventos e modal Liquid Glass de criação', async () => {
     renderAt('/app/calendario');
     expect(await screen.findByText('Calendário inteligente')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Semana' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mês' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hoje' })).toBeInTheDocument();
     expect(await screen.findByTestId('mock-fullcalendar')).toBeInTheDocument();
     expect(await screen.findByText(/Bloco Teoria — Controle Concentrado/i)).toBeInTheDocument();
 
@@ -107,7 +110,10 @@ describe('Sinapse Web — Fases 3 e 4 Tests', () => {
     expect(
       await screen.findByLabelText('Heatmap de consistência diária'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'CSV' })).toBeInTheDocument();
+    const exportBtn = screen.getByRole('button', { name: /Exportar/i });
+    expect(exportBtn).toBeInTheDocument();
+    fireEvent.click(exportBtn);
+    expect(await screen.findByRole('button', { name: 'CSV' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'JSON' })).toBeInTheDocument();
   });
 });

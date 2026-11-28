@@ -12,3 +12,4 @@ export { SinapseLogo, type SinapseLogoProps } from './components/SinapseLogo';
 export { ProgressRing, type ProgressRingProps } from './components/ProgressRing';
 export { Skeleton } from './components/Skeleton';
 export { Badge, type BadgeProps } from './components/Badge';
+export { EmptyState, type EmptyStateProps } from './components/EmptyState';

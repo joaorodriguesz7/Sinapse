@@ -7,7 +7,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { BarChart3 } from 'lucide-react';
 import type { StudyTrendPoint } from '@sinapse/shared';
+import { EmptyState } from '@sinapse/ui';
 
 interface StudyTrendChartProps {
   data: StudyTrendPoint[];
@@ -58,6 +60,17 @@ function CustomTrendTooltip({
 }
 
 export function StudyTrendChart({ data }: StudyTrendChartProps) {
+  if (data.length === 0 || data.every((p) => p.netHours === 0)) {
+    return (
+      <EmptyState
+        compact
+        icon={<BarChart3 className="h-5 w-5" />}
+        title="Sem horas registradas neste período"
+        description="Inicie uma sessão de estudo para acompanhar sua curva de evolução diária."
+      />
+    );
+  }
+
   return (
     <div className="h-[220px] w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">

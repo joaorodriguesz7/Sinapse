@@ -10,11 +10,19 @@ import type {
   SubjectRepository,
 } from '../repositories/contracts.js';
 
-function dayKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+function getDateKeyInTz(date: Date, timezone: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+function shiftDateKey(ymd: string, deltaDays: number): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y!, m! - 1, d! + deltaDays));
+  return dt.toISOString().slice(0, 10);
 }
 
 function periodStartDate(period: AnalyticsPeriod, now: Date): Date {
@@ -33,6 +41,21 @@ function periodStartDate(period: AnalyticsPeriod, now: Date): Date {
     return start;
   }
   return new Date(0);
+}
+
+function formatGoalTargetLabel(targetValue: number, metricType: string): string {
+  switch (metricType) {
+    case 'NET_HOURS':
+      return `${targetValue}h líquidas`;
+    case 'QUESTIONS_COUNT':
+      return `${targetValue} questões`;
+    case 'ACCURACY_PERCENT':
+      return `${targetValue}% de acertos`;
+    case 'TOPIC_COMPLETION':
+      return `${targetValue}% do conteúdo`;
+    default:
+      return String(targetValue);
+  }
 }
 
 const STUDY_TYPE_LABELS: Record<string, string> = {
@@ -57,9 +80,6 @@ export class AnalyticsService {
   async getAnalytics(userId: string, period: AnalyticsPeriod): Promise<AnalyticsResponse> {
     const now = new Date();
     const since = periodStartDate(period, now);
-    const heatmapStart = new Date(now);
-    heatmapStart.setHours(0, 0, 0, 0);
-    heatmapStart.setDate(heatmapStart.getDate() - 83); // 12 weeks (84 days)
 
     const [
       user,
@@ -83,23 +103,36 @@ export class AnalyticsService {
       this.calendarRepo.listEvents(userId, { from: since, to: now }),
     ]);
 
+    const timezone = user?.preferences.timezone || 'America/Sao_Paulo';
+    const todayKey = getDateKeyInTz(now, timezone);
+    const periodStartKey =
+      period === '7d'
+        ? shiftDateKey(todayKey, -6)
+        : period === '30d'
+          ? shiftDateKey(todayKey, -29)
+          : period === '90d'
+            ? shiftDateKey(todayKey, -89)
+            : '1970-01-01';
+
     const dailyTargetHours = user?.preferences.dailyHoursTarget ?? 3;
-    const periodSessions = allSessions.filter((s) => s.startedAt >= since);
-    const periodQuestions = allQuestions.filter((q) => q.solvedAt >= since);
+    const periodSessions = allSessions.filter(
+      (s) => getDateKeyInTz(s.startedAt, timezone) >= periodStartKey,
+    );
+    const periodQuestions = allQuestions.filter(
+      (q) => getDateKeyInTz(q.solvedAt, timezone) >= periodStartKey,
+    );
 
     // 1. Hours Evolution (Area + Planned vs Actual line)
     const chartDays = period === '7d' ? 7 : period === '30d' ? 14 : period === '90d' ? 30 : 14;
     const hoursEvolution = Array.from({ length: chartDays }, (_, idx) => {
-      const date = new Date(now);
-      date.setHours(0, 0, 0, 0);
-      date.setDate(date.getDate() - (chartDays - 1 - idx));
-      const key = dayKey(date);
+      const key = shiftDateKey(todayKey, -(chartDays - 1 - idx));
+      const [, m, d] = key.split('-');
       const daySeconds = allSessions
-        .filter((s) => dayKey(s.startedAt) === key)
+        .filter((s) => getDateKeyInTz(s.startedAt, timezone) === key)
         .reduce((acc, s) => acc + s.netDurationSeconds, 0);
       return {
         dateIso: key,
-        label: date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+        label: `${d}/${m}`,
         plannedHours: dailyTargetHours,
         actualHours: Number((daySeconds / 3600).toFixed(2)),
       };
@@ -145,13 +178,11 @@ export class AnalyticsService {
     // 4. Consistency Heatmap (84 days)
     const minutesByDay = new Map<string, number>();
     for (const s of allSessions) {
-      const key = dayKey(s.startedAt);
+      const key = getDateKeyInTz(s.startedAt, timezone);
       minutesByDay.set(key, (minutesByDay.get(key) ?? 0) + Math.round(s.netDurationSeconds / 60));
     }
     const consistencyHeatmap = Array.from({ length: 84 }, (_, idx) => {
-      const d = new Date(heatmapStart);
-      d.setDate(heatmapStart.getDate() + idx);
-      const key = dayKey(d);
+      const key = shiftDateKey(todayKey, -(83 - idx));
       const minutes = minutesByDay.get(key) ?? 0;
       const level =
         minutes === 0 ? 0 : minutes < 45 ? 1 : minutes < 120 ? 2 : minutes < 210 ? 3 : 4;
@@ -194,9 +225,10 @@ export class AnalyticsService {
     for (const q of [...periodQuestions].sort(
       (a, b) => a.solvedAt.getTime() - b.solvedAt.getTime(),
     )) {
-      const key = dayKey(q.solvedAt);
+      const key = getDateKeyInTz(q.solvedAt, timezone);
+      const [, m, d] = key.split('-');
       const current = accuracyBuckets.get(key) ?? {
-        label: q.solvedAt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+        label: `${d}/${m}`,
         correct: 0,
         total: 0,
       };
@@ -227,20 +259,21 @@ export class AnalyticsService {
       .map((g) => ({
         id: g.id,
         title: g.title,
-        targetLabel: `${g.targetValue} (${g.metricType})`,
+        targetLabel: formatGoalTargetLabel(g.targetValue, g.metricType),
         completedAt: g.createdAt.toISOString(),
       }));
 
-    // 9. Streaks & Productivity Indicators
+    // 9. Streaks & Productivity Indicators (paridade com DashboardService)
     const studiedDayKeys = new Set(
-      allSessions.filter((s) => s.netDurationSeconds >= 60).map((s) => dayKey(s.startedAt)),
+      allSessions
+        .filter((s) => s.netDurationSeconds >= 60)
+        .map((s) => getDateKeyInTz(s.startedAt, timezone)),
     );
     let currentStreakDays = 0;
-    const cursor = new Date(now);
-    cursor.setHours(0, 0, 0, 0);
-    while (studiedDayKeys.has(dayKey(cursor))) {
+    let cursorKey = studiedDayKeys.has(todayKey) ? todayKey : shiftDateKey(todayKey, -1);
+    while (studiedDayKeys.has(cursorKey)) {
       currentStreakDays += 1;
-      cursor.setDate(cursor.getDate() - 1);
+      cursorKey = shiftDateKey(cursorKey, -1);
     }
 
     const sortedDays = Array.from(studiedDayKeys).sort();

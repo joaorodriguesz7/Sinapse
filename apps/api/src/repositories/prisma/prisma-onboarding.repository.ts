@@ -67,11 +67,12 @@ export function createPrismaOnboardingRepository(prisma: PrismaClient): Onboardi
           }
         }
 
+        await tx.exam.updateMany({
+          where: { userId, isPrimary: true },
+          data: { isPrimary: false },
+        });
+
         if (payload.exam.hasExamDate && payload.exam.examDateIso) {
-          await tx.exam.updateMany({
-            where: { userId, isPrimary: true },
-            data: { isPrimary: false },
-          });
           await tx.exam.create({
             data: {
               userId,

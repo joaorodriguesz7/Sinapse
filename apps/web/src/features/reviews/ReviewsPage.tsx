@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarPlus, Check, Clock, Settings2, SkipForward } from 'lucide-react';
-import { Badge, LiquidGlassSurface, SurfaceCard } from '@sinapse/ui';
+import { CalendarPlus, Check, Clock, RotateCcw, Settings2, SkipForward } from 'lucide-react';
+import { Badge, EmptyState, LiquidGlassSurface, Skeleton, SurfaceCard } from '@sinapse/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   completeReview,
@@ -262,13 +262,26 @@ export function ReviewsPage() {
 
       <div className="space-y-3">
         {isLoading ? (
-          <SurfaceCard className="p-6 text-center text-sm text-zinc-400">
-            Carregando revisões...
-          </SurfaceCard>
+          <div className="space-y-3">
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-20 w-full" />
+          </div>
         ) : filtered.length === 0 ? (
-          <SurfaceCard className="p-6 text-center text-sm text-zinc-400">
-            Nenhuma revisão encontrada nesta fila. Conclua um assunto em Disciplinas para gerar revisões automáticas.
-          </SurfaceCard>
+          <EmptyState
+            icon={<RotateCcw className="h-6 w-6" />}
+            title={
+              activeTab === 'overdue'
+                ? 'Nenhuma revisão atrasada'
+                : activeTab === 'completed'
+                  ? 'Nenhuma revisão concluída ainda'
+                  : 'Tudo em dia nas revisões'
+            }
+            description={
+              activeTab === 'overdue'
+                ? 'Suas revisões programadas estão em dia.'
+                : 'Conclua um assunto em Disciplinas ou agende uma revisão manual para reforçar o conteúdo.'
+            }
+          />
         ) : (
           filtered.map((rev) => (
             <SurfaceCard

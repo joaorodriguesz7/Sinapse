@@ -22,7 +22,7 @@ import {
   type StudyTimerMode,
   type StudyType,
 } from '@sinapse/shared';
-import { Badge, LiquidGlassSurface, MagneticButton, SurfaceCard } from '@sinapse/ui';
+import { Badge, EmptyState, LiquidGlassSurface, MagneticButton, Skeleton, SurfaceCard } from '@sinapse/ui';
 import { PageTransition } from '@/components/PageTransition';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -94,7 +94,12 @@ export function StudySessionsPage({ embedded = false }: { embedded?: boolean }) 
     queryFn: () => fetchActiveStudySession(isAuthenticated),
   });
 
-  const { data: history = [] } = useQuery({
+  const {
+    data: history = [],
+    isLoading: isLoadingHistory,
+    isError: isErrorHistory,
+    refetch: refetchHistory,
+  } = useQuery({
     queryKey: ['study-sessions', isAuthenticated ? 'live' : 'demo', filterSubjectId, filterStudyType],
     queryFn: () =>
       listStudySessions(isAuthenticated, {
@@ -578,10 +583,59 @@ export function StudySessionsPage({ embedded = false }: { embedded?: boolean }) 
             </div>
           </div>
 
-          {history.length === 0 ? (
-            <div className="rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-canvas)]/50 p-6 text-center text-xs text-[var(--sinapse-text-secondary)]">
-              Nenhuma sessão registrada neste filtro ainda.
+          {isLoadingHistory ? (
+            <div className="space-y-2.5">
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
             </div>
+          ) : isErrorHistory ? (
+            <EmptyState
+              compact
+              variant="error"
+              icon={<Clock className="h-5 w-5" />}
+              title="Erro ao carregar histórico"
+              description="Não foi possível buscar suas sessões concluídas."
+              action={
+                <MagneticButton size="sm" variant="subtle" onClick={() => void refetchHistory()}>
+                  Tentar novamente
+                </MagneticButton>
+              }
+            />
+          ) : history.length === 0 ? (
+            <EmptyState
+              compact
+              variant={filterSubjectId || filterStudyType ? 'search' : 'empty'}
+              icon={<Clock className="h-5 w-5" />}
+              title={
+                filterSubjectId || filterStudyType
+                  ? 'Nenhuma sessão neste filtro'
+                  : 'Nenhuma sessão concluída ainda'
+              }
+              description={
+                filterSubjectId || filterStudyType
+                  ? 'Limpe ou ajuste os filtros acima para visualizar outras sessões.'
+                  : 'Inicie o cronômetro ou adicione um registro manual para acompanhar suas horas.'
+              }
+              action={
+                filterSubjectId || filterStudyType ? (
+                  <MagneticButton
+                    size="sm"
+                    variant="subtle"
+                    onClick={() => {
+                      setFilterSubjectId('');
+                      setFilterStudyType('');
+                    }}
+                  >
+                    Limpar filtros
+                  </MagneticButton>
+                ) : (
+                  <MagneticButton size="sm" variant="primary" onClick={() => setManualOpen(true)}>
+                    <PlusCircle className="h-3.5 w-3.5" />
+                    Registrar manualmente
+                  </MagneticButton>
+                )
+              }
+            />
           ) : (
             <div className="space-y-2.5">
               {history.map((item) => (

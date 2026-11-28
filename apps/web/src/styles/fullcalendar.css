@@ -1,35 +1,180 @@
-/* Tema Sinapse para FullCalendar v7 (compatível com Tailwind CSS v4 + tema escuro/claro) */
+/* ============================================================================
+ * Tema Sinapse para FullCalendar v7 — Inspirado em Notion Calendar, Amie e Apple Calendar
+ * Compatível com Dark (#09090B) e Light Editorial ([data-theme="light"])
+ * ============================================================================ */
+
 .sinapse-fc {
   --fc-classic-background: transparent;
   --fc-classic-foreground: var(--sinapse-text-primary);
   --fc-classic-muted-foreground: var(--sinapse-text-secondary);
-  --fc-classic-faint-foreground: #71717a;
-  --fc-classic-border: var(--sinapse-border-subtle);
+  --fc-classic-faint-foreground: var(--sinapse-text-muted);
+  --fc-classic-border: var(--sinapse-border);
   --fc-classic-strong-border: var(--sinapse-border-strong);
-  --fc-classic-primary: var(--sinapse-accent-primary);
+  --fc-classic-primary: var(--sinapse-accent);
   --fc-classic-primary-foreground: #09090b;
   --fc-classic-button: var(--sinapse-bg-surface);
-  --fc-classic-button-border: var(--sinapse-border-subtle);
-  --fc-classic-button-strong: rgba(184, 166, 255, 0.2);
-  --fc-classic-button-strong-border: rgba(184, 166, 255, 0.4);
+  --fc-classic-button-border: var(--sinapse-border);
+  --fc-classic-button-strong: var(--sinapse-accent-soft);
+  --fc-classic-button-strong-border: var(--sinapse-accent);
   --fc-classic-button-foreground: var(--sinapse-text-primary);
-  --fc-classic-today: rgba(184, 166, 255, 0.08);
-  --fc-classic-now: var(--sinapse-accent-primary);
-  --fc-classic-faint: rgba(255, 255, 255, 0.03);
-  --fc-classic-muted: rgba(255, 255, 255, 0.06);
-}
-
-.sinapse-fc .sinapse-event-conflict {
-  box-shadow: 0 0 0 2px #f87171 inset;
-}
-
-.sinapse-fc .sinapse-event-completed {
-  opacity: 0.58;
-  text-decoration: line-through;
+  --fc-classic-today: rgba(184, 166, 255, 0.06);
+  --fc-classic-now: var(--sinapse-accent);
+  --fc-classic-faint: rgba(255, 255, 255, 0.02);
+  --fc-classic-muted: rgba(255, 255, 255, 0.05);
 }
 
 [data-theme='light'] .sinapse-fc {
-  --fc-classic-today: rgba(109, 84, 232, 0.07);
-  --fc-classic-faint: rgba(24, 24, 27, 0.03);
-  --fc-classic-muted: rgba(24, 24, 27, 0.06);
+  --fc-classic-primary-foreground: #ffffff;
+  --fc-classic-today: rgba(109, 84, 232, 0.055);
+  --fc-classic-faint: rgba(15, 15, 18, 0.02);
+  --fc-classic-muted: rgba(15, 15, 18, 0.045);
+}
+
+/* Remoção de bordas pesadas externas e espaçamento arejado */
+.sinapse-fc .fc {
+  font-family: inherit;
+  font-size: 0.78rem;
+}
+
+.sinapse-fc .fc-scrollgrid {
+  border-radius: 16px;
+  border-color: var(--sinapse-border) !important;
+  overflow: hidden;
+}
+
+.sinapse-fc .fc-theme-classic th,
+.sinapse-fc .fc-theme-classic td {
+  border-color: var(--sinapse-border);
+}
+
+/* Cabeçalhos dos dias da semana estilo Apple/Notion Calendar */
+.sinapse-fc .fc-col-header-cell {
+  padding: 10px 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sinapse-text-secondary);
+  background: var(--sinapse-bg-secondary);
+}
+
+.sinapse-fc .fc-col-header-cell.fc-day-today {
+  color: var(--sinapse-accent);
+}
+
+.sinapse-fc .fc-col-header-cell.fc-day-today .fc-col-header-cell-cushion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--sinapse-accent-soft);
+  color: var(--sinapse-accent);
+}
+
+/* Eixo de horários e divisórias discretas de 30min */
+.sinapse-fc .fc-timegrid-slot {
+  height: 2.35rem;
+}
+
+.sinapse-fc .fc-timegrid-slot-minor {
+  border-top-style: dashed !important;
+  border-top-color: var(--sinapse-border) !important;
+  opacity: 0.55;
+}
+
+.sinapse-fc .fc-timegrid-slot-label-cushion {
+  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-size: 0.7rem;
+  color: var(--sinapse-text-muted);
+  padding-right: 10px;
+}
+
+/* Destaque do dia atual na visão mensal */
+.sinapse-fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  margin: 4px;
+  border-radius: 999px;
+  background: var(--sinapse-accent);
+  color: #09090b;
+  font-weight: 600;
+}
+
+[data-theme='light'] .sinapse-fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+  color: #ffffff;
+}
+
+/* Seleção e hover nos slots */
+.sinapse-fc .fc-timegrid-col:hover,
+.sinapse-fc .fc-daygrid-day:hover {
+  background: var(--fc-classic-faint);
+  transition: background-color 180ms ease;
+}
+
+.sinapse-fc .fc-highlight {
+  background: var(--sinapse-accent-soft) !important;
+  border-radius: 8px;
+}
+
+/* Linha do horário atual (now-indicator) */
+.sinapse-fc .fc-timegrid-now-indicator-line {
+  border-color: var(--sinapse-accent) !important;
+  border-width: 1.5px !important;
+  box-shadow: 0 0 10px rgba(184, 166, 255, 0.55);
+}
+
+.sinapse-fc .fc-timegrid-now-indicator-arrow {
+  border-color: var(--sinapse-accent) !important;
+  border-top-color: transparent !important;
+  border-bottom-color: transparent !important;
+}
+
+/* Eventos translúcidos com borda lateral marcada e elevação suave */
+.sinapse-fc .fc-event {
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-left-width: 3px !important;
+  border-radius: 10px !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.45);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, filter 160ms ease;
+  cursor: pointer;
+}
+
+.sinapse-fc .fc-event:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.55);
+  filter: brightness(1.06);
+}
+
+[data-theme='light'] .sinapse-fc .fc-event {
+  border-color: rgba(15, 15, 18, 0.12) !important;
+  box-shadow: 0 4px 12px -4px rgba(15, 15, 18, 0.12);
+}
+
+.sinapse-fc .sinapse-event-conflict {
+  box-shadow: 0 0 0 1.5px #f87171 inset, 0 6px 18px -6px rgba(248, 113, 113, 0.35) !important;
+}
+
+.sinapse-fc .sinapse-event-completed {
+  opacity: 0.55;
+}
+
+.sinapse-fc .sinapse-event-completed .sinapse-fc-event-title {
+  text-decoration: line-through;
+}
+
+/* Lista semanal responsiva */
+.sinapse-fc .fc-list-day-cushion {
+  background: var(--sinapse-bg-secondary) !important;
+  color: var(--sinapse-text-primary);
+  font-weight: 600;
+}
+
+.sinapse-fc .fc-list-event:hover td {
+  background: var(--sinapse-accent-soft) !important;
 }

@@ -316,5 +316,13 @@ Língua Portuguesa,Interpretação,,#86EFAC,1.5,4`,
     expect(dash.dataSource).toBe('live');
     expect(dash.kpis.netHoursToday).toBeGreaterThanOrEqual(1.5);
     expect(dash.examCountdown.title).toBe('TRF 1ª Região');
+    expect(dash.dailyPlan.length).toBeGreaterThan(0);
+    for (const block of dash.dailyPlan) {
+      const [startStr, endStr] = block.scheduledWindow.split(' — ');
+      const [sh, sm] = startStr.split(':').map(Number);
+      const [eh, em] = endStr.split(':').map(Number);
+      const diffMins = (eh * 60 + em - (sh * 60 + sm) + 1440) % 1440;
+      expect(diffMins).toBe(block.plannedMinutes);
+    }
   });
 });

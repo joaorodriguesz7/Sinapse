@@ -1,8 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import FullCalendar, {
+  type CalendarRef,
   type DateClickInfo,
+  type DatesSetInfo,
   type EventClickInfo,
+  type EventDisplayInfo,
   type EventDropInfo,
+  type EventHoveringInfo,
   type EventResizeDoneInfo,
 } from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
@@ -23,8 +27,12 @@ import {
 } from '@sinapse/shared';
 import {
   AlertTriangle,
+  CalendarDays,
+  Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Plus,
   RefreshCw,
@@ -33,7 +41,14 @@ import {
 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { LiquidGlassSurface, SurfaceCard } from '@sinapse/ui';
+import {
+  Badge,
+  EmptyState,
+  LiquidGlassSurface,
+  MagneticButton,
+  Skeleton,
+  SurfaceCard,
+} from '@sinapse/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   createCalendarEvent,
@@ -72,16 +87,38 @@ function toLocalDateTimeInput(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+type CalendarViewMode = 'timeGridWeek' | 'dayGridMonth' | 'timeGridDay' | 'listWeek';
+
+const CALENDAR_VIEWS: Array<{ id: CalendarViewMode; label: string }> = [
+  { id: 'timeGridWeek', label: 'Semana' },
+  { id: 'dayGridMonth', label: 'Mês' },
+  { id: 'timeGridDay', label: 'Dia' },
+  { id: 'listWeek', label: 'Lista' },
+];
+
 export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
+  const calendarRef = useRef<CalendarRef | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEventItem | null>(null);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [currentView, setCurrentView] = useState<CalendarViewMode>('timeGridWeek');
+  const [calendarTitle, setCalendarTitle] = useState('');
+  const [hoveredEvent, setHoveredEvent] = useState<{
+    item: CalendarEventItem;
+    x: number;
+    y: number;
+  } | null>(null);
 
-  const { data: events = [], isLoading } = useQuery({
+  const {
+    data: events = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['calendar-events', isAuthenticated],
     queryFn: () => listCalendarEvents(isAuthenticated),
   });
@@ -165,7 +202,9 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
         start: ev.startsAt,
         end: ev.endsAt,
         allDay: ev.isAllDay,
-        color: ev.subjectColor ?? '#B8A6FF',
+        backgroundColor: `${ev.subjectColor ?? '#B8A6FF'}26`,
+        borderColor: ev.subjectColor ?? '#B8A6FF',
+        textColor: 'var(--sinapse-text-primary)',
         classNames: [
           ev.hasConflict ? 'sinapse-event-conflict' : '',
           ev.isCompleted ? 'sinapse-event-completed' : '',
@@ -174,6 +213,62 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
       })),
     [events],
   );
+
+  const handleViewChange = (viewId: CalendarViewMode) => {
+    setCurrentView(viewId);
+    calendarRef.current?.getApi?.()?.changeView(viewId);
+  };
+
+  const handleNav = (action: 'prev' | 'next' | 'today') => {
+    const api = calendarRef.current?.getApi?.();
+    if (!api) return;
+    if (action === 'prev') api.prev();
+    else if (action === 'next') api.next();
+    else api.today();
+  };
+
+  const handleDatesSet = (arg: DatesSetInfo) => {
+    setCalendarTitle(arg.view.title);
+  };
+
+  const handleEventMouseEnter = (info: EventHoveringInfo) => {
+    const raw = (info.event.extendedProps as { raw?: CalendarEventItem }).raw;
+    if (!raw) return;
+    const rect = info.el.getBoundingClientRect();
+    setHoveredEvent({
+      item: raw,
+      x: Math.min(window.innerWidth - 280, Math.max(16, rect.left)),
+      y: Math.max(16, rect.top - 12),
+    });
+  };
+
+  const handleEventMouseLeave = () => {
+    setHoveredEvent(null);
+  };
+
+  const renderEventContent = (arg: EventDisplayInfo) => {
+    const raw = (arg.event.extendedProps as { raw?: CalendarEventItem }).raw;
+    const dotColor = raw?.subjectColor ?? '#B8A6FF';
+    return (
+      <div className="flex min-w-0 items-center gap-1.5 overflow-hidden px-1.5 py-0.5 text-[11px] leading-tight">
+        <span
+          className="h-2 w-2 shrink-0 rounded-full"
+          style={{ backgroundColor: dotColor }}
+        />
+        {arg.timeText ? (
+          <span className="shrink-0 font-mono text-[10px] text-[var(--sinapse-text-secondary)]">
+            {arg.timeText}
+          </span>
+        ) : null}
+        <span className="sinapse-fc-event-title truncate font-medium text-[var(--sinapse-text-primary)]">
+          {arg.event.title}
+        </span>
+        {raw?.isCompleted ? (
+          <Check className="ml-auto h-3 w-3 shrink-0 text-[var(--sinapse-success)]" />
+        ) : null}
+      </div>
+    );
+  };
 
   const openNewModal = (startDate?: Date) => {
     const start = startDate ?? new Date();
@@ -278,7 +373,7 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         {!embedded ? (
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-zinc-400">
+            <p className="text-xs uppercase tracking-[0.2em] text-[var(--sinapse-text-secondary)]">
               Agenda de blocos e prazos
             </p>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--sinapse-text-primary)] sm:text-3xl">
@@ -290,7 +385,7 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
             <h2 className="text-base font-semibold text-[var(--sinapse-text-primary)]">
               Calendário inteligente
             </h2>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-[var(--sinapse-text-secondary)]">
               Organize seus blocos semanais e acompanhe eventos agendados
             </p>
           </div>
@@ -300,26 +395,27 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
           <button
             type="button"
             onClick={() => rescheduleMutation.mutate()}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-[var(--sinapse-text-primary)] transition hover:bg-white/[0.09]"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--sinapse-text-primary)] transition hover:border-[var(--sinapse-border-strong)]"
           >
-            <RefreshCw className="h-3.5 w-3.5 text-[#B8A6FF]" />
+            <RefreshCw className="h-3.5 w-3.5 text-[var(--sinapse-accent)]" />
             Reagendar atrasadas ({summary?.overdueCount ?? 0})
           </button>
-          <button
-            type="button"
-            onClick={() => openNewModal()}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#B8A6FF] px-4 py-2 text-xs font-semibold text-[#09090B] shadow-sm transition hover:bg-[#c5b6ff]"
-          >
-            <Plus className="h-4 w-4" />
+          <MagneticButton size="sm" variant="primary" onClick={() => openNewModal()}>
+            <Plus className="h-3.5 w-3.5" />
             Novo evento
-          </button>
+          </MagneticButton>
         </div>
       </div>
 
       {statusMessage ? (
-        <div className="flex items-center justify-between rounded-2xl border border-[#86EFAC]/30 bg-[#86EFAC]/10 px-4 py-2.5 text-xs text-[#86EFAC]">
+        <div className="flex items-center justify-between rounded-2xl border border-[var(--sinapse-success)]/30 bg-[var(--sinapse-success-soft)] px-4 py-2.5 text-xs text-[var(--sinapse-success)]">
           <span>{statusMessage}</span>
-          <button type="button" onClick={() => setStatusMessage(null)} aria-label="Fechar aviso">
+          <button
+            type="button"
+            onClick={() => setStatusMessage(null)}
+            aria-label="Fechar aviso"
+            className="cursor-pointer"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -327,35 +423,37 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <SurfaceCard className="p-4">
-          <p className="text-xs text-zinc-400">Planejado vs Realizado</p>
-          <p className="mt-1 text-2xl font-semibold text-[var(--sinapse-text-primary)]">
-            {Math.round((summary?.totalActualMinutes ?? 0) / 60 * 10) / 10}h{' '}
-            <span className="text-sm font-normal text-zinc-400">
-              / {Math.round((summary?.totalPlannedMinutes ?? 0) / 60 * 10) / 10}h
+          <p className="text-xs text-[var(--sinapse-text-secondary)]">Planejado vs Realizado</p>
+          <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--sinapse-text-primary)]">
+            {Math.round(((summary?.totalActualMinutes ?? 0) / 60) * 10) / 10}h{' '}
+            <span className="text-sm font-normal text-[var(--sinapse-text-secondary)]">
+              / {Math.round(((summary?.totalPlannedMinutes ?? 0) / 60) * 10) / 10}h
             </span>
           </p>
-          <p className="mt-1 text-xs text-[#86EFAC]">{summary?.adherencePct ?? 0}% de aderência</p>
+          <p className="mt-1 text-xs text-[var(--sinapse-success)]">
+            {summary?.adherencePct ?? 0}% de aderência
+          </p>
         </SurfaceCard>
 
         <SurfaceCard className="p-4">
-          <p className="text-xs text-zinc-400">Blocos pendentes</p>
-          <p className="mt-1 text-2xl font-semibold text-[var(--sinapse-text-primary)]">
+          <p className="text-xs text-[var(--sinapse-text-secondary)]">Blocos pendentes</p>
+          <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--sinapse-text-primary)]">
             {summary?.pendingCount ?? 0}
           </p>
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-[var(--sinapse-text-secondary)]">
             {summary?.completedCount ?? 0} concluídos no período
           </p>
         </SurfaceCard>
 
         <SurfaceCard className="p-4">
-          <p className="text-xs text-zinc-400">Conflitos de horário</p>
-          <p className="mt-1 flex items-center gap-2 text-2xl font-semibold text-[var(--sinapse-text-primary)]">
+          <p className="text-xs text-[var(--sinapse-text-secondary)]">Conflitos de horário</p>
+          <p className="mt-1 flex items-center gap-2 font-mono text-2xl font-semibold tabular-nums text-[var(--sinapse-text-primary)]">
             {summary?.conflicts.length ?? 0}
             {(summary?.conflicts.length ?? 0) > 0 ? (
-              <AlertTriangle className="h-5 w-5 text-amber-400" />
+              <AlertTriangle className="h-5 w-5 text-[var(--sinapse-warning)]" />
             ) : null}
           </p>
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 truncate text-xs text-[var(--sinapse-text-secondary)]">
             {(summary?.conflicts.length ?? 0) > 0
               ? `${summary!.conflicts[0]!.titleA} × ${summary!.conflicts[0]!.titleB}`
               : 'Sem sobreposições detectadas'}
@@ -364,10 +462,97 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
       </div>
 
       <SurfaceCard className="sinapse-fc p-4 sm:p-6">
+        {/* Toolbar Premium em Liquid Glass */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <LiquidGlassSurface variant="pill" className="inline-flex items-center gap-0.5 p-1">
+              <button
+                type="button"
+                onClick={() => handleNav('prev')}
+                aria-label="Período anterior"
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[var(--sinapse-text-secondary)] transition-colors hover:text-[var(--sinapse-text-primary)]"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNav('today')}
+                className="cursor-pointer rounded-full px-3 py-1 text-xs font-medium text-[var(--sinapse-text-primary)] transition-colors hover:bg-[var(--sinapse-accent-soft)]"
+              >
+                Hoje
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNav('next')}
+                aria-label="Próximo período"
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[var(--sinapse-text-secondary)] transition-colors hover:text-[var(--sinapse-text-primary)]"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </LiquidGlassSurface>
+
+            <span className="text-sm font-semibold capitalize tracking-tight text-[var(--sinapse-text-primary)]">
+              {calendarTitle || 'Semana atual'}
+            </span>
+          </div>
+
+          <LiquidGlassSurface
+            variant="pill"
+            role="group"
+            aria-label="Alternar visualização do calendário"
+            className="inline-flex items-center gap-1 p-1"
+          >
+            {CALENDAR_VIEWS.map((view) => (
+              <button
+                key={view.id}
+                type="button"
+                onClick={() => handleViewChange(view.id)}
+                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-all ${
+                  currentView === view.id
+                    ? 'bg-[var(--sinapse-accent)] font-semibold text-[#09090B] shadow-sm'
+                    : 'text-[var(--sinapse-text-secondary)] hover:text-[var(--sinapse-text-primary)]'
+                }`}
+              >
+                {view.label}
+              </button>
+            ))}
+          </LiquidGlassSurface>
+        </div>
+
+        {!isLoading && !isError && events.length === 0 ? (
+          <div className="mb-4">
+            <EmptyState
+              compact
+              icon={<CalendarDays className="h-5 w-5" />}
+              title="Sua agenda está livre"
+              description="Clique em qualquer horário abaixo ou crie um bloco para organizar sua semana."
+              action={
+                <MagneticButton size="sm" variant="primary" onClick={() => openNewModal()}>
+                  <Plus className="h-3.5 w-3.5" />
+                  Agendar primeiro bloco
+                </MagneticButton>
+              }
+            />
+          </div>
+        ) : null}
+
         {isLoading ? (
-          <p className="py-12 text-center text-sm text-zinc-400">Carregando calendário...</p>
+          <Skeleton className="h-96 w-full" />
+        ) : isError ? (
+          <EmptyState
+            variant="error"
+            icon={<AlertTriangle className="h-5 w-5" />}
+            title="Não foi possível carregar sua agenda"
+            description="Verifique sua conexão e tente atualizar o calendário."
+            action={
+              <MagneticButton size="sm" variant="subtle" onClick={() => void refetch()}>
+                Tentar novamente
+              </MagneticButton>
+            }
+          />
         ) : (
           <FullCalendar
+            ref={calendarRef}
             plugins={[
               classicThemePlugin,
               dayGridPlugin,
@@ -375,13 +560,9 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
               listPlugin,
               interactionPlugin,
             ]}
-            initialView="timeGridWeek"
+            initialView={currentView}
             locale={ptBrLocale}
-            headerToolbar={{
-              left: 'prev,next today',
-              center: 'title',
-              right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek',
-            }}
+            headerToolbar={false}
             height="auto"
             editable
             selectable
@@ -389,6 +570,10 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
             slotMinTime="05:00:00"
             slotMaxTime="23:30:00"
             events={calendarEvents}
+            datesSet={handleDatesSet}
+            eventContent={renderEventContent}
+            eventMouseEnter={handleEventMouseEnter}
+            eventMouseLeave={handleEventMouseLeave}
             dateClick={handleDateClick}
             eventClick={handleEventClick}
             eventDrop={handleDropOrResize}
@@ -396,6 +581,60 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
           />
         )}
       </SurfaceCard>
+
+      {hoveredEvent ? (
+        <div
+          style={{
+            left: `${hoveredEvent.x}px`,
+            top: `${hoveredEvent.y}px`,
+            transform: 'translateY(-100%)',
+          }}
+          className="pointer-events-none fixed z-40 max-w-xs"
+        >
+          <LiquidGlassSurface variant="pill" className="space-y-1.5 rounded-2xl px-3.5 py-2.5 text-xs shadow-xl">
+            <div className="flex items-center gap-2">
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: hoveredEvent.item.subjectColor ?? '#B8A6FF' }}
+              />
+              <span className="truncate font-semibold text-[var(--sinapse-text-primary)]">
+                {hoveredEvent.item.title}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--sinapse-text-secondary)]">
+              <span className="font-mono">
+                {new Date(hoveredEvent.item.startsAt).toLocaleTimeString('pt-BR', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}{' '}
+                —{' '}
+                {new Date(hoveredEvent.item.endsAt).toLocaleTimeString('pt-BR', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </span>
+              <span>·</span>
+              <span>
+                {Math.max(
+                  15,
+                  Math.round(
+                    (new Date(hoveredEvent.item.endsAt).getTime() -
+                      new Date(hoveredEvent.item.startsAt).getTime()) /
+                      60000,
+                  ),
+                )}{' '}
+                min
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Badge tone="accent">{EVENT_TYPE_LABELS[hoveredEvent.item.eventType]}</Badge>
+              {hoveredEvent.item.hasConflict ? (
+                <Badge tone="warning">Conflito</Badge>
+              ) : null}
+            </div>
+          </LiquidGlassSurface>
+        </div>
+      ) : null}
 
       {modalOpen ? (
         <div
@@ -405,7 +644,7 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
           aria-label={editingEvent ? 'Editar evento no calendário' : 'Novo evento no calendário'}
         >
           <LiquidGlassSurface variant="modal" className="w-full max-w-lg p-6">
-            <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-3">
+            <div className="flex items-center justify-between gap-4 border-b border-[var(--sinapse-border)] pb-3">
               <h2 className="text-lg font-semibold text-[var(--sinapse-text-primary)]">
                 {editingEvent ? 'Editar bloco agendado' : 'Agendar no calendário'}
               </h2>
@@ -415,7 +654,7 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
                   setModalOpen(false);
                   setEditingEvent(null);
                 }}
-                className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/10"
+                className="cursor-pointer rounded-lg p-1.5 text-[var(--sinapse-text-secondary)] hover:bg-[var(--sinapse-bg-surface)]"
                 aria-label="Fechar modal"
               >
                 <X className="h-4 w-4" />
@@ -424,24 +663,24 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
 
             <form onSubmit={onSubmit} className="mt-4 space-y-4">
               <div>
-                <label className="text-xs font-medium text-zinc-300">Título</label>
+                <label className="text-xs font-medium text-[var(--sinapse-text-secondary)]">Título</label>
                 <input
                   {...form.register('title')}
                   placeholder="Ex.: Simulado FGV ou Revisão de Atos"
-                  className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
+                  className="mt-1 w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3.5 py-2 text-sm text-[var(--sinapse-text-primary)] outline-none focus:border-[var(--sinapse-accent)]"
                 />
                 {form.formState.errors.title ? (
-                  <p className="mt-1 text-xs text-rose-400">
+                  <p className="mt-1 text-xs text-[var(--sinapse-danger)]">
                     {form.formState.errors.title.message}
                   </p>
                 ) : null}
               </div>
 
               <div>
-                <label className="text-xs font-medium text-zinc-300">Disciplina (opcional)</label>
+                <label className="text-xs font-medium text-[var(--sinapse-text-secondary)]">Disciplina (opcional)</label>
                 <select
                   {...form.register('subjectId')}
-                  className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
+                  className="mt-1 w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3 py-2 text-sm text-[var(--sinapse-text-primary)] outline-none focus:border-[var(--sinapse-accent)]"
                 >
                   <option value="">Geral / Sem disciplina</option>
                   {subjects.map((s) => (
@@ -454,19 +693,19 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs font-medium text-zinc-300">Início</label>
+                  <label className="text-xs font-medium text-[var(--sinapse-text-secondary)]">Início</label>
                   <input
                     type="datetime-local"
                     {...form.register('startsAtLocal')}
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
+                    className="mt-1 w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3 py-2 text-sm text-[var(--sinapse-text-primary)] outline-none focus:border-[var(--sinapse-accent)]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-zinc-300">Término</label>
+                  <label className="text-xs font-medium text-[var(--sinapse-text-secondary)]">Término</label>
                   <input
                     type="datetime-local"
                     {...form.register('endsAtLocal')}
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
+                    className="mt-1 w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3 py-2 text-sm text-[var(--sinapse-text-primary)] outline-none focus:border-[var(--sinapse-accent)]"
                   />
                 </div>
               </div>
@@ -474,7 +713,7 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
               <button
                 type="button"
                 onClick={() => setShowMoreOptions((prev) => !prev)}
-                className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-zinc-300 hover:bg-white/[0.06]"
+                className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-surface)] px-3 py-2 text-xs text-[var(--sinapse-text-secondary)] hover:text-[var(--sinapse-text-primary)]"
               >
                 <span>Mais opções (tipo, repetição e lembrete)</span>
                 {showMoreOptions ? (
@@ -486,10 +725,10 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
 
               <div className={showMoreOptions ? 'space-y-3' : 'hidden'}>
                 <div>
-                  <label className="text-xs font-medium text-zinc-300">Tipo de evento</label>
+                  <label className="text-xs font-medium text-[var(--sinapse-text-secondary)]">Tipo de evento</label>
                   <select
                     {...form.register('eventType')}
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
+                    className="mt-1 w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3 py-2 text-sm text-[var(--sinapse-text-primary)] outline-none focus:border-[var(--sinapse-accent)]"
                   >
                     {(Object.keys(EVENT_TYPE_LABELS) as CalendarEventType[]).map((key) => (
                       <option key={key} value={key}>
@@ -501,10 +740,10 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="text-xs font-medium text-zinc-300">Recorrência</label>
+                    <label className="text-xs font-medium text-[var(--sinapse-text-secondary)]">Recorrência</label>
                     <select
                       {...form.register('rruleFreq')}
-                      className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
+                      className="mt-1 w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3 py-2 text-sm text-[var(--sinapse-text-primary)] outline-none focus:border-[var(--sinapse-accent)]"
                     >
                       <option value="NONE">Evento único</option>
                       <option value="DAILY">Diário (14 dias)</option>
@@ -512,24 +751,24 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-zinc-300">Lembrete (min antes)</label>
+                    <label className="text-xs font-medium text-[var(--sinapse-text-secondary)]">Lembrete (min antes)</label>
                     <input
                       type="number"
                       min={0}
                       max={1440}
                       {...form.register('reminderMinutes')}
-                      className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
+                      className="mt-1 w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3 py-2 text-sm text-[var(--sinapse-text-primary)] outline-none focus:border-[var(--sinapse-accent)]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-zinc-300">Observações</label>
+                  <label className="text-xs font-medium text-[var(--sinapse-text-secondary)]">Observações</label>
                   <textarea
                     rows={2}
                     {...form.register('description')}
                     placeholder="Capítulos, tópicos ou caderno de questões alvo..."
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
+                    className="mt-1 w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3 py-2 text-sm text-[var(--sinapse-text-primary)] outline-none focus:border-[var(--sinapse-accent)]"
                   />
                 </div>
               </div>
@@ -545,7 +784,7 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
                           patch: { isCompleted: !editingEvent.isCompleted },
                         })
                       }
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#86EFAC]/30 bg-[#86EFAC]/10 px-3 py-2 text-xs font-medium text-[#86EFAC]"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--sinapse-success)]/30 bg-[var(--sinapse-success-soft)] px-3 py-2 text-xs font-medium text-[var(--sinapse-success)]"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {editingEvent.isCompleted ? 'Reabrir' : 'Concluir'}
@@ -553,7 +792,7 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
                     <button
                       type="button"
                       onClick={() => deleteMutation.mutate(editingEvent.id)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-[var(--sinapse-danger)]/30 bg-[var(--sinapse-danger-soft)] px-3 py-2 text-xs font-medium text-[var(--sinapse-danger)]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Excluir
@@ -563,12 +802,9 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
                   <span />
                 )}
 
-                <button
-                  type="submit"
-                  className="rounded-xl bg-[#B8A6FF] px-4 py-2 text-xs font-semibold text-[#09090B] hover:bg-[#c5b6ff]"
-                >
+                <MagneticButton type="submit" size="sm" variant="primary">
                   {editingEvent ? 'Salvar alterações' : 'Agendar bloco'}
-                </button>
+                </MagneticButton>
               </div>
             </form>
           </LiquidGlassSurface>

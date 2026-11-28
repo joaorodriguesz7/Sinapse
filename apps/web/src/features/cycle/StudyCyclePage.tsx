@@ -11,7 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, LiquidGlassSurface, ProgressRing, SurfaceCard } from '@sinapse/ui';
+import { Badge, EmptyState, LiquidGlassSurface, ProgressRing, Skeleton, SurfaceCard } from '@sinapse/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { useStudyProfile } from '@/hooks/useStudyProfile';
 import {
@@ -147,9 +147,7 @@ export function StudyCyclePage({ embedded = false }: { embedded?: boolean }) {
       </div>
 
       {isLoading ? (
-        <SurfaceCard className="p-8 text-center text-sm text-zinc-400">
-          Carregando ciclos de estudo...
-        </SurfaceCard>
+        <Skeleton className="h-64 w-full" />
       ) : activeCycle ? (
         <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
           <SurfaceCard className="space-y-5 p-6">
@@ -293,16 +291,21 @@ export function StudyCyclePage({ embedded = false }: { embedded?: boolean }) {
           </div>
         </div>
       ) : (
-        <SurfaceCard className="p-8 text-center">
-          <p className="text-sm text-zinc-400">Você ainda não possui um ciclo ativo.</p>
-          <button
-            type="button"
-            onClick={openBuilder}
-            className="mt-3 rounded-xl bg-[#B8A6FF] px-4 py-2 text-xs font-semibold text-[#09090B]"
-          >
-            Gerar primeiro ciclo ponderado
-          </button>
-        </SurfaceCard>
+        <EmptyState
+          icon={<RotateCw className="h-6 w-6" />}
+          title="Você ainda não possui um ciclo ativo"
+          description="Gere um ciclo contínuo com suas disciplinas para alternar blocos sem perder a sequência."
+          action={
+            <button
+              type="button"
+              onClick={openBuilder}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--sinapse-accent)] px-4 py-2 text-xs font-semibold text-[#09090B]"
+            >
+              <Plus className="h-4 w-4" />
+              Gerar primeiro ciclo
+            </button>
+          }
+        />
       )}
 
       {showBuilder ? (

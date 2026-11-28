@@ -11,12 +11,16 @@
   --sinapse-bg-surface-elevated: #1f1f24;
   --sinapse-text-primary: #f5f5f7;
   --sinapse-text-secondary: #a1a1aa;
-  --sinapse-text-muted: #71717a;
+  --sinapse-text-muted: #8b8b96;
   --sinapse-accent: #b8a6ff;
   --sinapse-accent-strong: #c9bbff;
   --sinapse-accent-soft: rgba(184, 166, 255, 0.14);
   --sinapse-success: #86efac;
   --sinapse-success-soft: rgba(134, 239, 172, 0.14);
+  --sinapse-warning: #fcd34d;
+  --sinapse-warning-soft: rgba(251, 191, 36, 0.14);
+  --sinapse-danger: #fda4af;
+  --sinapse-danger-soft: rgba(244, 63, 94, 0.14);
   --sinapse-border: rgba(255, 255, 255, 0.08);
   --sinapse-border-strong: rgba(255, 255, 255, 0.16);
 
@@ -60,12 +64,16 @@
   --sinapse-bg-surface-elevated: #ffffff;
   --sinapse-text-primary: #0f0f12;
   --sinapse-text-secondary: #52525b;
-  --sinapse-text-muted: #71717a;
+  --sinapse-text-muted: #52525b;
   --sinapse-accent: #6d54e8;
   --sinapse-accent-strong: #5840d4;
   --sinapse-accent-soft: rgba(109, 84, 232, 0.11);
   --sinapse-success: #16a34a;
   --sinapse-success-soft: rgba(22, 163, 74, 0.12);
+  --sinapse-warning: #b45309;
+  --sinapse-warning-soft: rgba(217, 119, 6, 0.12);
+  --sinapse-danger: #be123c;
+  --sinapse-danger-soft: rgba(225, 29, 72, 0.1);
   --sinapse-border: rgba(15, 15, 18, 0.09);
   --sinapse-border-strong: rgba(15, 15, 18, 0.16);
 
