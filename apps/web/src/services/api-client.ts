@@ -48,7 +48,7 @@ export async function apiRequest<T>(
   path: string,
   init: RequestInit & { timeoutMs?: number; skipRefreshRetry?: boolean } = {},
 ): Promise<T> {
-  const { timeoutMs = 4500, headers, skipRefreshRetry = false, ...rest } = init;
+  const { timeoutMs = 12000, headers, skipRefreshRetry = false, ...rest } = init;
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
 
@@ -57,7 +57,7 @@ export async function apiRequest<T>(
     const response = await fetch(url, {
       ...rest,
       headers: {
-        'Content-Type': 'application/json',
+        ...(rest.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         'X-Requested-With': 'Sinapse',
         ...headers,
       },

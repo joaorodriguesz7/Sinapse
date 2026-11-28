@@ -13,15 +13,18 @@ export async function checkDatabaseConnectivity(): Promise<DatabaseStatus> {
     return 'unconfigured';
   }
 
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
       prisma.$queryRaw`SELECT 1`,
-      new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Database ping timeout')), 1200),
-      ),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Database ping timeout')), 6000);
+      }),
     ]);
     return 'connected';
   } catch {
     return 'unavailable';
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }

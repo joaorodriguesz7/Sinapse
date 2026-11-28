@@ -33,7 +33,7 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
   if (!HAS_CONFIGURED_API) return null;
   try {
     const res = await apiRequest<AuthResponse>('/api/v1/auth/me', {
-      timeoutMs: 2200,
+      timeoutMs: 8000,
     });
     return res.user;
   } catch {
