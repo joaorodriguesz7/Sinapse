@@ -10,8 +10,6 @@ import {
   Cell,
   Line,
   LineChart,
-  Pie,
-  PieChart,
   PolarAngleAxis,
   PolarGrid,
   Radar,
@@ -41,7 +39,7 @@ const HEATMAP_LEVEL_CLASSES: Record<number, string> = {
   4: 'bg-[#86EFAC] border-[#86EFAC]',
 };
 
-export function AnalyticsPage() {
+export function AnalyticsPage({ embedded = false }: { embedded?: boolean }) {
   const { isAuthenticated } = useAuth();
   const [period, setPeriod] = useState<AnalyticsPeriod>('30d');
 
@@ -53,14 +51,25 @@ export function AnalyticsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-zinc-400">
-            Telemetria completa · Evolução &amp; Consistência
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--sinapse-text-primary)] sm:text-3xl">
-            Desempenho e Analytics
-          </h1>
-        </div>
+        {!embedded ? (
+          <div>
+            <p className="text-xs uppercase tracking-[0.2em] text-zinc-400">
+              Evolução &amp; Consistência
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--sinapse-text-primary)] sm:text-3xl">
+              Desempenho e Analytics
+            </h1>
+          </div>
+        ) : (
+          <div>
+            <h2 className="text-base font-semibold text-[var(--sinapse-text-primary)]">
+              Evolução e indicadores
+            </h2>
+            <p className="text-xs text-zinc-400">
+              Acompanhe consistência, horas acumuladas e aproveitamento
+            </p>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex rounded-xl border border-white/10 bg-white/[0.03] p-1">
@@ -245,39 +254,8 @@ export function AnalyticsPage() {
             </SurfaceCard>
           </div>
 
-          {/* 3. Donut + 5. Radar + 6. Line Accuracy */}
-          <div className="grid gap-6 lg:grid-cols-3">
-            <SurfaceCard className="p-5">
-              <h2 className="mb-3 text-sm font-semibold text-[var(--sinapse-text-primary)]">
-                Distribuição do tempo
-              </h2>
-              <div className="h-60 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={data.timeDistribution}
-                      dataKey="minutes"
-                      nameKey="subjectName"
-                      innerRadius={52}
-                      outerRadius={82}
-                      paddingAngle={3}
-                    >
-                      {data.timeDistribution.map((entry) => (
-                        <Cell key={entry.subjectId} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#111113',
-                        borderColor: 'rgba(255,255,255,0.12)',
-                        borderRadius: '12px',
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-            </SurfaceCard>
-
+          {/* 5. Radar + 6. Line Accuracy (2-column balanced row without duplicate subject chart) */}
+          <div className="grid gap-6 lg:grid-cols-2">
             <SurfaceCard className="p-5">
               <h2 className="mb-3 text-sm font-semibold text-[var(--sinapse-text-primary)]">
                 Radar de equilíbrio por disciplina

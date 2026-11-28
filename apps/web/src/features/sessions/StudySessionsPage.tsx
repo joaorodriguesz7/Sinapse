@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
+import { Link } from 'react-router-dom';
 import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Maximize2,
   Minimize2,
@@ -41,7 +45,7 @@ const STUDY_TYPES: Array<{ value: StudyType; label: string }> = [
   { value: 'MOCK_EXAM', label: 'Simulado' },
 ];
 
-export function StudySessionsPage() {
+export function StudySessionsPage({ embedded = false }: { embedded?: boolean }) {
   const { isAuthenticated, user } = useAuth();
   const { profile } = useWorkspace();
   const queryClient = useQueryClient();
@@ -58,6 +62,11 @@ export function StudySessionsPage() {
   const [notes, setNotes] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [fullscreenFocus, setFullscreenFocus] = useState(false);
+  const [showOptionalSetup, setShowOptionalSetup] = useState(false);
+  const [lastFinishedSession, setLastFinishedSession] = useState<{
+    subjectName: string;
+    netDurationSeconds: number;
+  } | null>(null);
 
   // Filtros do histórico
   const [filterSubjectId, setFilterSubjectId] = useState('');
@@ -149,10 +158,18 @@ export function StudySessionsPage() {
   });
 
   const finishMutation = useMutation({
-    mutationFn: (id: string) => finishStudySession(isAuthenticated, id, notes),
-    onSuccess: async () => {
+    mutationFn: async (id: string) => {
+      const snapshot = {
+        subjectName: activeSession?.subjectName ?? selectedSubject?.name ?? 'Estudo',
+        netDurationSeconds: netSeconds,
+      };
+      await finishStudySession(isAuthenticated, id, notes);
+      return snapshot;
+    },
+    onSuccess: async (snapshot) => {
       setNotes('');
       setFullscreenFocus(false);
+      setLastFinishedSession(snapshot);
       await invalidateAll();
     },
   });
@@ -210,14 +227,18 @@ export function StudySessionsPage() {
     <PageTransition>
       <div className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-mono uppercase tracking-[0.16em] text-[var(--sinapse-text-secondary)]">
-              Cronômetro de Horas Líquidas
-            </p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">
-              Sessão de Estudos
-            </h1>
-          </div>
+          {!embedded ? (
+            <div>
+              <p className="text-xs font-mono uppercase tracking-[0.16em] text-[var(--sinapse-text-secondary)]">
+                Cronômetro de Horas Líquidas
+              </p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">
+                Sessão de Estudos
+              </h1>
+            </div>
+          ) : (
+            <div />
+          )}
 
           <div className="flex flex-wrap items-center gap-2.5">
             <MagneticButton size="sm" variant="subtle" onClick={() => setManualOpen(true)}>
@@ -236,6 +257,54 @@ export function StudySessionsPage() {
             ) : null}
           </div>
         </div>
+
+        {lastFinishedSession ? (
+          <LiquidGlassSurface
+            variant="floating"
+            className="flex flex-wrap items-center justify-between gap-3 p-4"
+          >
+            <div className="flex items-center gap-3">
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--sinapse-success)]" />
+              <div>
+                <p className="text-sm font-semibold text-[var(--sinapse-text-primary)]">
+                  Sessão salva: {lastFinishedSession.subjectName} (
+                  {formatNetDuration(lastFinishedSession.netDurationSeconds)})
+                </p>
+                <p className="text-xs text-[var(--sinapse-text-secondary)]">
+                  Deseja complementar este bloco agora?
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to="/app/desempenho?tab=questions"
+                className="rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--sinapse-text-primary)] hover:border-[var(--sinapse-accent)]/50"
+              >
+                Registrar questões
+              </Link>
+              <Link
+                to="/app/desempenho?tab=mistakes"
+                className="rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--sinapse-text-primary)] hover:border-[var(--sinapse-accent)]/50"
+              >
+                Caderno de erros
+              </Link>
+              <Link
+                to="/app/revisoes"
+                className="rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--sinapse-text-primary)] hover:border-[var(--sinapse-accent)]/50"
+              >
+                Revisões
+              </Link>
+              <button
+                type="button"
+                onClick={() => setLastFinishedSession(null)}
+                aria-label="Fechar resumo da sessão"
+                className="cursor-pointer rounded-lg p-1 text-[var(--sinapse-text-muted)] hover:text-[var(--sinapse-text-primary)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </LiquidGlassSurface>
+        ) : null}
 
         {/* Painel Principal do Cronômetro */}
         <div className="grid gap-4 lg:grid-cols-12">
@@ -382,50 +451,67 @@ export function StudySessionsPage() {
               </select>
             </div>
 
-            <div>
-              <label className="mb-1.5 block text-xs text-[var(--sinapse-text-secondary)]">
-                Assunto do edital (opcional)
-              </label>
-              <select
-                disabled={Boolean(activeSession)}
-                value={activeSession ? (activeSession.topicId ?? '') : selectedTopicId}
-                onChange={(e) => setSelectedTopicId(e.target.value)}
-                className="w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-surface)] px-3 py-2.5 text-sm text-[var(--sinapse-text-primary)] disabled:opacity-60"
-              >
-                <option value="">Estudo geral da disciplina</option>
-                {(selectedSubject?.topics ?? []).map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowOptionalSetup((prev) => !prev)}
+              className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-surface)] px-3 py-2 text-xs font-medium text-[var(--sinapse-text-secondary)] hover:text-[var(--sinapse-text-primary)]"
+            >
+              <span>Detalhes opcionais (assunto, tipo e modo)</span>
+              {showOptionalSetup ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </button>
 
-            <div>
-              <label className="mb-1.5 block text-xs text-[var(--sinapse-text-secondary)]">
-                Classificação
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {STUDY_TYPES.map((st) => {
-                  const active = (activeSession?.studyType ?? studyType) === st.value;
-                  return (
-                    <button
-                      key={st.value}
-                      type="button"
-                      disabled={Boolean(activeSession)}
-                      onClick={() => setStudyType(st.value)}
-                      className={`cursor-pointer rounded-xl border py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed ${
-                        active
-                          ? 'border-[var(--sinapse-accent)] bg-[var(--sinapse-accent-soft)] text-[var(--sinapse-accent)]'
-                          : 'border-[var(--sinapse-border)] bg-[var(--sinapse-bg-surface)] text-[var(--sinapse-text-secondary)]'
-                      }`}
-                    >
-                      {st.label}
-                    </button>
-                  );
-                })}
+            {showOptionalSetup || activeSession ? (
+              <div className="space-y-4">
+                <div>
+                  <label className="mb-1.5 block text-xs text-[var(--sinapse-text-secondary)]">
+                    Assunto (opcional)
+                  </label>
+                  <select
+                    disabled={Boolean(activeSession)}
+                    value={activeSession ? (activeSession.topicId ?? '') : selectedTopicId}
+                    onChange={(e) => setSelectedTopicId(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-surface)] px-3 py-2.5 text-sm text-[var(--sinapse-text-primary)] disabled:opacity-60"
+                  >
+                    <option value="">Estudo geral da disciplina</option>
+                    {(selectedSubject?.topics ?? []).map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs text-[var(--sinapse-text-secondary)]">
+                    Classificação
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {STUDY_TYPES.map((st) => {
+                      const active = (activeSession?.studyType ?? studyType) === st.value;
+                      return (
+                        <button
+                          key={st.value}
+                          type="button"
+                          disabled={Boolean(activeSession)}
+                          onClick={() => setStudyType(st.value)}
+                          className={`cursor-pointer rounded-xl border py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed ${
+                            active
+                              ? 'border-[var(--sinapse-accent)] bg-[var(--sinapse-accent-soft)] text-[var(--sinapse-accent)]'
+                              : 'border-[var(--sinapse-border)] bg-[var(--sinapse-bg-surface)] text-[var(--sinapse-text-secondary)]'
+                          }`}
+                        >
+                          {st.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
-            </div>
+            ) : null}
 
             {timerMode === 'POMODORO' && !activeSession ? (
               <div>
@@ -459,7 +545,7 @@ export function StudySessionsPage() {
             <div>
               <h2 className="text-base font-semibold">Histórico de estudos</h2>
               <p className="text-xs text-[var(--sinapse-text-secondary)]">
-                Registros líquidos calculados por timestamps reais e pausas descontadas
+                Horas líquidas com pausas descontadas automaticamente
               </p>
             </div>
 

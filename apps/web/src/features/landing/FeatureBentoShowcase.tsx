@@ -15,7 +15,7 @@ const FEATURES = [
     icon: Timer,
     title: 'Horas líquidas reais',
     description:
-      'Cronômetro tradicional e Pomodoro baseado em timestamps. Pausas nunca inflam sua carga líquida e sessões sobrevivem a reloads.',
+      'Cronômetro tradicional e Pomodoro em tempo real. Pausas nunca inflam sua carga líquida e seu foco continua salvo.',
     badge: 'Precisão temporal',
     span: 'md:col-span-6',
     highlight: '03:42:18 líquidos · 0 pausas perdidas',
@@ -51,28 +51,28 @@ const FEATURES = [
     icon: Calendar,
     title: 'Calendário inteligente',
     description:
-      'Planejado versus realizado, drag-and-drop, detecção de conflitos e arquitetura pronta para Google Calendar.',
+      'Planejado versus realizado, reagendamento simples de atrasos e alerta automático para conflitos de horário.',
     badge: 'Planejamento',
     span: 'md:col-span-4',
     highlight: 'Mensal, Semanal, Diária e Agenda',
   },
   {
     icon: BarChart3,
-    title: 'Analytics editorial & Heatmap',
+    title: 'Evolução & Constância',
     description:
-      'Evolução de horas, radar por disciplina, consistência diária estilo GitHub e histórico real persistido no banco.',
-    badge: 'Dados reais',
+      'Gráficos interativos de horas líquidas, evolução de acertos e mapa visual de constância diária.',
+    badge: 'Clareza',
     span: 'md:col-span-7',
-    highlight: '6 visualizações interativas',
+    highlight: 'Indicadores em tempo real',
   },
   {
     icon: BookOpen,
-    title: 'Edital verticalizado & CSV',
+    title: 'Conteúdo & Planilhas',
     description:
-      'Organize disciplinas e subassuntos hierárquicos para enxergar o percentual exato concluído em cada matéria.',
+      'Organize disciplinas e assuntos hierárquicos para enxergar o percentual exato concluído em cada matéria.',
     badge: 'Organização',
     span: 'md:col-span-5',
-    highlight: 'Importação rápida de editais',
+    highlight: 'Importação rápida via planilha',
   },
 ];
 

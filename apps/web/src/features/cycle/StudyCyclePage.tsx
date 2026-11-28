@@ -13,6 +13,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { Badge, LiquidGlassSurface, ProgressRing, SurfaceCard } from '@sinapse/ui';
 import { useAuth } from '@/contexts/AuthContext';
+import { useStudyProfile } from '@/hooks/useStudyProfile';
 import {
   advanceStudyCycle,
   createStudyCycle,
@@ -27,8 +28,9 @@ interface DraftCycleRow {
   priority: number;
 }
 
-export function StudyCyclePage() {
+export function StudyCyclePage({ embedded = false }: { embedded?: boolean }) {
   const { isAuthenticated } = useAuth();
+  const { isExamFocused } = useStudyProfile();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -114,14 +116,25 @@ export function StudyCyclePage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-zinc-400">
-            Rotação contínua baseada em pesos
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--sinapse-text-primary)] sm:text-3xl">
-            Ciclo de estudos
-          </h1>
-        </div>
+        {!embedded ? (
+          <div>
+            <p className="text-xs uppercase tracking-[0.2em] text-zinc-400">
+              Rotação contínua de disciplinas
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--sinapse-text-primary)] sm:text-3xl">
+              Ciclo de estudos
+            </h1>
+          </div>
+        ) : (
+          <div>
+            <h2 className="text-base font-semibold text-[var(--sinapse-text-primary)]">
+              Ciclo de estudos
+            </h2>
+            <p className="text-xs text-zinc-400">
+              Alterne suas disciplinas em sequência contínua sem perder o ritmo
+            </p>
+          </div>
+        )}
 
         <button
           type="button"
@@ -187,8 +200,8 @@ export function StudyCyclePage() {
                           {item.subjectName}
                         </p>
                         <p className="text-xs text-zinc-400">
-                          Bloco de {item.plannedMinutes} min · Peso {item.weight} · Prioridade{' '}
-                          {item.priority}/5
+                          Bloco de {item.plannedMinutes} min
+                          {isExamFocused ? ` · Peso ${item.weight}` : ''}
                         </p>
                       </div>
                     </div>

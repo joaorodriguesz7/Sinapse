@@ -37,7 +37,7 @@ const METRIC_LABELS: Record<GoalMetricType, { label: string; unit: string }> = {
   TOPIC_COMPLETION: { label: 'Conclusão do edital', unit: '%' },
 };
 
-export function GoalsPage() {
+export function GoalsPage({ embedded = false }: { embedded?: boolean }) {
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
 
@@ -108,18 +108,29 @@ export function GoalsPage() {
   const activeGoals = filtered.filter((g) => !g.isCompleted);
   const completedHistory = filtered.filter((g) => g.isCompleted);
 
-  return (
-    <PageTransition>
+  const content = (
+    <>
       <div className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-mono uppercase tracking-[0.16em] text-[var(--sinapse-text-secondary)]">
-              Produtividade & Consistência
-            </p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">
-              Metas de Estudo
-            </h1>
-          </div>
+          {!embedded ? (
+            <div>
+              <p className="text-xs uppercase tracking-[0.16em] text-[var(--sinapse-text-secondary)]">
+                Consistência &amp; Objetivos
+              </p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">
+                Metas de Estudo
+              </h1>
+            </div>
+          ) : (
+            <div>
+              <h2 className="text-base font-semibold text-[var(--sinapse-text-primary)]">
+                Metas de Estudo
+              </h2>
+              <p className="text-xs text-[var(--sinapse-text-secondary)]">
+                Acompanhe suas metas diárias, semanais e de conteúdo em tempo real.
+              </p>
+            </div>
+          )}
 
           <MagneticButton size="sm" variant="primary" onClick={() => setModalOpen(true)}>
             <Plus className="h-3.5 w-3.5" />
@@ -409,6 +420,8 @@ export function GoalsPage() {
           </motion.div>
         ) : null}
       </AnimatePresence>
-    </PageTransition>
+    </>
   );
+
+  return embedded ? content : <PageTransition>{content}</PageTransition>;
 }

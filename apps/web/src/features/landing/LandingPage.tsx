@@ -31,7 +31,7 @@ export function LandingPage() {
                 Método
               </a>
               <Link to="/app" className="transition-colors hover:text-[var(--sinapse-text-primary)]">
-                Dashboard Demo
+                Explorar plataforma
               </Link>
             </nav>
 
@@ -69,7 +69,7 @@ export function LandingPage() {
           >
             <Badge tone="accent">
               <Sparkles className="h-3 w-3" />
-              Personal Study Workspace · Liquid Glass & Precision Analytics
+              Sinapse · Domine sua rotina, supere seus limites.
             </Badge>
           </motion.div>
 
@@ -102,7 +102,7 @@ export function LandingPage() {
               <ArrowRight className="h-4 w-4" />
             </MagneticButton>
             <MagneticButton size="lg" variant="glass" onClick={() => navigate('/app')}>
-              Explorar Dashboard Demo
+              Explorar sem conta
             </MagneticButton>
           </motion.div>
         </div>
@@ -127,13 +127,13 @@ export function LandingPage() {
               step: '02',
               icon: Layers3,
               title: 'Execute sem distrações',
-              text: 'Registre horas líquidas por timestamps reais, controle pausas e alimente questões e revisões.',
+              text: 'Registre suas horas líquidas com precisão, controle pausas e alimente questões e revisões.',
             },
             {
               step: '03',
               icon: CheckCircle2,
               title: 'Decida pelos dados',
-              text: 'Enxergue pontos fortes, gargalos por disciplina e consistência diária em um Bento Grid limpo.',
+              text: 'Enxergue pontos fortes, gargalos por disciplina e constância diária em um painel claro e elegante.',
             },
           ].map((item) => {
             const Icon = item.icon;
@@ -160,16 +160,15 @@ export function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-[var(--sinapse-text-secondary)] sm:flex-row sm:px-6">
           <div className="flex items-center gap-3">
             <SinapseLogo size={20} showWordmark />
-            <span>· Personal Study Workspace</span>
+            <span>· Domine sua rotina, supere seus limites.</span>
           </div>
           <div className="flex items-center gap-5">
             <Link to="/onboarding" className="hover:text-[var(--sinapse-text-primary)]">
-              Onboarding
+              Configuração inicial
             </Link>
             <Link to="/app" className="hover:text-[var(--sinapse-text-primary)]">
-              Workspace
+              Abrir plataforma
             </Link>
-            <span>Fuso padrão: America/Sao_Paulo</span>
           </div>
         </div>
       </footer>

@@ -26,7 +26,7 @@ const mistakeFormSchema = z.object({
 
 type MistakeFormValues = z.input<typeof mistakeFormSchema>;
 
-export function MistakesPage() {
+export function MistakesPage({ embedded = false }: { embedded?: boolean }) {
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -112,14 +112,25 @@ export function MistakesPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-zinc-400">
-            Diagnóstico ativo de lacunas
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--sinapse-text-primary)] sm:text-3xl">
-            Caderno de erros
-          </h1>
-        </div>
+        {!embedded ? (
+          <div>
+            <p className="text-xs uppercase tracking-[0.2em] text-zinc-400">
+              Diagnóstico ativo de lacunas
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--sinapse-text-primary)] sm:text-3xl">
+              Caderno de erros
+            </h1>
+          </div>
+        ) : (
+          <div>
+            <h2 className="text-base font-semibold text-[var(--sinapse-text-primary)]">
+              Caderno de erros
+            </h2>
+            <p className="text-xs text-zinc-400">
+              Converta cada erro em regra clara para não errar novamente
+            </p>
+          </div>
+        )}
         <Badge tone="success">{resolvedPct}% de erros superados</Badge>
       </div>
 

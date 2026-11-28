@@ -23,6 +23,7 @@ export function ReviewsPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('pending');
   const [intervalsDraft, setIntervalsDraft] = useState('1, 7, 15, 30, 60');
   const [showIntervalsEditor, setShowIntervalsEditor] = useState(false);
+  const [showManualForm, setShowManualForm] = useState(false);
   const [subjectId, setSubjectId] = useState('');
   const [intervalDays, setIntervalDays] = useState(1);
   const [notes, setNotes] = useState('');
@@ -106,24 +107,34 @@ export function ReviewsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-[0.2em] text-zinc-400">
-            Curva do esquecimento · Reforço ativo
+            Reforço inteligente · Memória de longo prazo
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--sinapse-text-primary)] sm:text-3xl">
             Revisões espaçadas
           </h1>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setIntervalsDraft((summary?.intervalsDays ?? [1, 7, 15, 30, 60]).join(', '));
-            setShowIntervalsEditor((v) => !v);
-          }}
-          className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-[var(--sinapse-text-primary)] hover:bg-white/10"
-        >
-          <Settings2 className="h-3.5 w-3.5 text-[#B8A6FF]" />
-          Intervalos: {(summary?.intervalsDays ?? [1, 7, 15, 30, 60]).map((d) => `${d}d`).join(' · ')}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowManualForm((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#B8A6FF] px-3.5 py-2 text-xs font-semibold text-[#09090B] hover:bg-[#c5b6ff]"
+          >
+            <CalendarPlus className="h-3.5 w-3.5" />
+            Agendar revisão
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setIntervalsDraft((summary?.intervalsDays ?? [1, 7, 15, 30, 60]).join(', '));
+              setShowIntervalsEditor((v) => !v);
+            }}
+            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-[var(--sinapse-text-primary)] hover:bg-white/10"
+          >
+            <Settings2 className="h-3.5 w-3.5 text-[#B8A6FF]" />
+            Intervalos: {(summary?.intervalsDays ?? [1, 7, 15, 30, 60]).map((d) => `${d}d`).join(' · ')}
+          </button>
+        </div>
       </div>
 
       {showIntervalsEditor ? (
@@ -179,50 +190,52 @@ export function ReviewsPage() {
         </SurfaceCard>
       </div>
 
-      <SurfaceCard className="p-5">
-        <h2 className="text-sm font-semibold text-[var(--sinapse-text-primary)]">
-          Agendar revisão manual
-        </h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-4">
-          <select
-            value={subjectId || subjects[0]?.id || ''}
-            onChange={(e) => setSubjectId(e.target.value)}
-            className="rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-sm text-[var(--sinapse-text-primary)]"
-          >
-            {subjects.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <select
-            value={intervalDays}
-            onChange={(e) => setIntervalDays(Number(e.target.value))}
-            className="rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-sm text-[var(--sinapse-text-primary)]"
-          >
-            {(summary?.intervalsDays ?? [1, 7, 15, 30, 60]).map((d) => (
-              <option key={d} value={d}>
-                Intervalo de {d === 1 ? '24 horas' : `${d} dias`}
-              </option>
-            ))}
-          </select>
-          <input
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Foco ou tópicos da revisão..."
-            className="rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-sm text-[var(--sinapse-text-primary)]"
-          />
-          <button
-            type="button"
-            disabled={subjects.length === 0}
-            onClick={() => createMutation.mutate()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#B8A6FF] px-4 py-2 text-xs font-semibold text-[#09090B]"
-          >
-            <CalendarPlus className="h-4 w-4" />
-            Adicionar revisão
-          </button>
-        </div>
-      </SurfaceCard>
+      {showManualForm ? (
+        <SurfaceCard className="p-5">
+          <h2 className="text-sm font-semibold text-[var(--sinapse-text-primary)]">
+            Agendar revisão manual
+          </h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-4">
+            <select
+              value={subjectId || subjects[0]?.id || ''}
+              onChange={(e) => setSubjectId(e.target.value)}
+              className="rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-sm text-[var(--sinapse-text-primary)]"
+            >
+              {subjects.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <select
+              value={intervalDays}
+              onChange={(e) => setIntervalDays(Number(e.target.value))}
+              className="rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-sm text-[var(--sinapse-text-primary)]"
+            >
+              {(summary?.intervalsDays ?? [1, 7, 15, 30, 60]).map((d) => (
+                <option key={d} value={d}>
+                  Intervalo de {d === 1 ? '24 horas' : `${d} dias`}
+                </option>
+              ))}
+            </select>
+            <input
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Foco ou tópicos da revisão..."
+              className="rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-sm text-[var(--sinapse-text-primary)]"
+            />
+            <button
+              type="button"
+              disabled={subjects.length === 0}
+              onClick={() => createMutation.mutate()}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#B8A6FF] px-4 py-2 text-xs font-semibold text-[#09090B]"
+            >
+              <CalendarPlus className="h-4 w-4" />
+              Adicionar revisão
+            </button>
+          </div>
+        </SurfaceCard>
+      ) : null}
 
       <div className="flex flex-wrap gap-2">
         {(

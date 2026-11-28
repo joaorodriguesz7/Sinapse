@@ -30,6 +30,7 @@ jobs:
       - name: Validate Prisma schema & generate client
         env:
           DATABASE_URL: postgresql://sinapse:sinapse@localhost:5432/sinapse?schema=public
+          DATABASE_URL_UNPOOLED: postgresql://sinapse:sinapse@localhost:5432/sinapse?schema=public
         run: npm run db:validate && npm run db:generate
 
       - name: Run ESLint

@@ -182,7 +182,7 @@ export function StepRoutine({
 
         <div>
           <label className="mb-2 block text-xs font-medium text-[var(--sinapse-text-secondary)]">
-            Efeitos ópticos Liquid Glass
+            Intensidade visual
           </label>
           <div className="grid grid-cols-2 gap-2">
             {(
@@ -218,8 +218,7 @@ export function StepRoutine({
       </div>
 
       <div className="rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3.5 py-2.5 text-xs text-[var(--sinapse-text-secondary)]">
-        Revisões espaçadas padrão: <strong className="text-[var(--sinapse-text-primary)]">24h · 7d · 15d · 30d · 60d</strong> · Fuso:{' '}
-        <span className="font-mono text-[var(--sinapse-text-primary)]">{timezone}</span>
+        Revisões espaçadas padrão: <strong className="text-[var(--sinapse-text-primary)]">24h · 7d · 15d · 30d · 60d</strong> · Horário de Brasília
       </div>
     </div>
   );

@@ -49,7 +49,7 @@ export function RegisterPage() {
             to="/app"
             className="text-xs font-medium text-[var(--sinapse-text-secondary)] hover:text-[var(--sinapse-text-primary)]"
           >
-            Workspace Demo
+            Explorar sem conta
           </Link>
         </div>
       </header>
@@ -62,11 +62,11 @@ export function RegisterPage() {
         >
           <LiquidGlassSurface variant="modal" className="p-6 sm:p-8">
             <Badge tone="accent" className="mb-3">
-              Novo Workspace · Argon2id + PostgreSQL
+              Domine sua rotina, supere seus limites.
             </Badge>
             <h1 className="text-2xl font-semibold tracking-[-0.03em]">Criar conta no Sinapse</h1>
             <p className="mt-1.5 text-sm text-[var(--sinapse-text-secondary)]">
-              Comece configurando seu objetivo, metas e edital personalizado.
+              Configure seu objetivo, metas e disciplinas em menos de um minuto.
             </p>
 
             {!HAS_CONFIGURED_API ? (

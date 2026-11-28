@@ -27,26 +27,18 @@ const StudySessionsPage = lazy(() =>
     default: m.StudySessionsPage,
   })),
 );
-const GoalsPage = lazy(() =>
-  import('@/features/goals/GoalsPage').then((m) => ({ default: m.GoalsPage })),
-);
-const CalendarPage = lazy(() =>
-  import('@/features/calendar/CalendarPage').then((m) => ({ default: m.CalendarPage })),
-);
-const StudyCyclePage = lazy(() =>
-  import('@/features/cycle/StudyCyclePage').then((m) => ({ default: m.StudyCyclePage })),
-);
 const ReviewsPage = lazy(() =>
   import('@/features/reviews/ReviewsPage').then((m) => ({ default: m.ReviewsPage })),
 );
-const QuestionsPage = lazy(() =>
-  import('@/features/questions/QuestionsPage').then((m) => ({ default: m.QuestionsPage })),
+const PlanningHubPage = lazy(() =>
+  import('@/features/planning/PlanningHubPage').then((m) => ({
+    default: m.PlanningHubPage,
+  })),
 );
-const MistakesPage = lazy(() =>
-  import('@/features/mistakes/MistakesPage').then((m) => ({ default: m.MistakesPage })),
-);
-const AnalyticsPage = lazy(() =>
-  import('@/features/analytics/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })),
+const PerformanceHubPage = lazy(() =>
+  import('@/features/performance/PerformanceHubPage').then((m) => ({
+    default: m.PerformanceHubPage,
+  })),
 );
 
 const queryClient = new QueryClient({
@@ -77,15 +69,16 @@ export function AppRoutes() {
 
         <Route path="/app" element={<AppShell />}>
           <Route index element={<DashboardPage />} />
-          <Route path="sessoes" element={<StudySessionsPage />} />
-          <Route path="calendario" element={<CalendarPage />} />
+          <Route path="planejamento" element={<PlanningHubPage />} />
+          <Route path="calendario" element={<PlanningHubPage defaultTab="calendar" />} />
+          <Route path="ciclo" element={<PlanningHubPage defaultTab="cycle" />} />
+          <Route path="metas" element={<PlanningHubPage defaultTab="goals" />} />
           <Route path="disciplinas" element={<SubjectsPage />} />
-          <Route path="ciclo" element={<StudyCyclePage />} />
-          <Route path="questoes" element={<QuestionsPage />} />
-          <Route path="caderno-erros" element={<MistakesPage />} />
           <Route path="revisoes" element={<ReviewsPage />} />
-          <Route path="desempenho" element={<AnalyticsPage />} />
-          <Route path="metas" element={<GoalsPage />} />
+          <Route path="desempenho" element={<PerformanceHubPage />} />
+          <Route path="questoes" element={<PerformanceHubPage defaultTab="questions" />} />
+          <Route path="caderno-erros" element={<PerformanceHubPage defaultTab="mistakes" />} />
+          <Route path="sessoes" element={<StudySessionsPage />} />
           <Route path="configuracoes" element={<SettingsPage />} />
         </Route>
 

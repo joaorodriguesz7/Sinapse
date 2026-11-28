@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Pause, Play, Square, X, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronRight, Pause, Play, Square, X } from 'lucide-react';
 import {
   computeNetStudySeconds,
   formatNetDuration,
@@ -40,6 +41,7 @@ const DEFAULT_SUBJECTS = [
  */
 export function QuickSessionModal() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const {
     isQuickSessionOpen,
@@ -50,6 +52,9 @@ export function QuickSessionModal() {
     setActiveTimer,
     addRecordedDemoSession,
   } = useWorkspace();
+
+  const [showOptions, setShowOptions] = useState(false);
+  const [lastFinishedSeconds, setLastFinishedSeconds] = useState(0);
 
   const { data: liveSubjects = [] } = useQuery({
     queryKey: ['subjects', isAuthenticated ? 'live' : 'demo'],
@@ -199,6 +204,7 @@ export function QuickSessionModal() {
     }
 
     setActiveTimer(null);
+    setLastFinishedSeconds(Math.max(1, finalSeconds));
     setSavedNotice(true);
     setNotes('');
     setTopicTitle('');
@@ -229,13 +235,13 @@ export function QuickSessionModal() {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <Badge tone="accent" className="mb-2">
-                    Horas líquidas por timestamp
+                    Modo foco
                   </Badge>
                   <h2 className="text-xl font-semibold tracking-tight text-[var(--sinapse-text-primary)]">
                     {activeTimer ? activeTimer.subjectName : 'Iniciar sessão de estudos'}
                   </h2>
                   <p className="mt-0.5 text-xs text-[var(--sinapse-text-secondary)]">
-                    Pausas não entram nas horas líquidas. Sessão preservada ao atualizar a página.
+                    Pausas não entram no tempo líquido e sua contagem fica salva automaticamente.
                   </p>
                 </div>
                 <button
@@ -249,9 +255,35 @@ export function QuickSessionModal() {
               </div>
 
               {savedNotice ? (
-                <div className="mt-5 flex items-center gap-3 rounded-2xl border border-[var(--sinapse-success)]/30 bg-[var(--sinapse-success-soft)] px-4 py-3 text-sm text-[var(--sinapse-success)]">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>Sessão concluída e somada ao seu tempo líquido local de demonstração.</span>
+                <div className="mt-5 space-y-2.5 rounded-2xl border border-[var(--sinapse-success)]/30 bg-[var(--sinapse-success-soft)] px-4 py-3 text-xs text-[var(--sinapse-success)]">
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <span>
+                      Sessão registrada ({formatNetDuration(lastFinishedSeconds)} líquidos).
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeQuickSession();
+                        navigate('/app/desempenho?tab=questions');
+                      }}
+                      className="cursor-pointer rounded-full border border-[var(--sinapse-success)]/40 px-3 py-1 text-[11px] font-medium hover:bg-[var(--sinapse-success)]/15"
+                    >
+                      Registrar questões
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeQuickSession();
+                        navigate('/app/revisoes');
+                      }}
+                      className="cursor-pointer rounded-full border border-[var(--sinapse-success)]/40 px-3 py-1 text-[11px] font-medium hover:bg-[var(--sinapse-success)]/15"
+                    >
+                      Ver revisões
+                    </button>
+                  </div>
                 </div>
               ) : null}
 
@@ -316,65 +348,82 @@ export function QuickSessionModal() {
                     </select>
                   </div>
 
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-[var(--sinapse-text-secondary)]">
-                      Assunto / Tópico (opcional)
-                    </label>
-                    <input
-                      value={topicTitle}
-                      onChange={(e) => setTopicTitle(e.target.value)}
-                      placeholder="Ex.: Controle de Constitucionalidade"
-                      className="w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3.5 py-2.5 text-sm text-[var(--sinapse-text-primary)] placeholder:text-[var(--sinapse-text-muted)] focus:border-[var(--sinapse-accent)] focus:outline-none"
-                    />
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowOptions((v) => !v)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--sinapse-accent)] hover:underline"
+                  >
+                    {showOptions ? (
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    )}
+                    Detalhes opcionais (assunto, tipo e modo)
+                  </button>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="mb-1.5 block text-xs font-medium text-[var(--sinapse-text-secondary)]">
-                        Tipo de estudo
-                      </label>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {STUDY_TYPE_OPTIONS.map((opt) => (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setStudyType(opt.value)}
-                            className={`cursor-pointer rounded-xl border px-2.5 py-2 text-xs font-medium transition-colors ${
-                              studyType === opt.value
-                                ? 'border-[var(--sinapse-accent)] bg-[var(--sinapse-accent-soft)] text-[var(--sinapse-accent)]'
-                                : 'border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] text-[var(--sinapse-text-secondary)]'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
+                  {showOptions ? (
+                    <div className="space-y-4 rounded-2xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)]/50 p-3.5">
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-[var(--sinapse-text-secondary)]">
+                          Assunto / Tópico (opcional)
+                        </label>
+                        <input
+                          value={topicTitle}
+                          onChange={(e) => setTopicTitle(e.target.value)}
+                          placeholder="Ex.: Controle de Constitucionalidade"
+                          className="w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3.5 py-2.5 text-sm text-[var(--sinapse-text-primary)] placeholder:text-[var(--sinapse-text-muted)] focus:border-[var(--sinapse-accent)] focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="mb-1.5 block text-xs font-medium text-[var(--sinapse-text-secondary)]">
+                            Tipo de estudo
+                          </label>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {STUDY_TYPE_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => setStudyType(opt.value)}
+                                className={`cursor-pointer rounded-xl border px-2.5 py-2 text-xs font-medium transition-colors ${
+                                  studyType === opt.value
+                                    ? 'border-[var(--sinapse-accent)] bg-[var(--sinapse-accent-soft)] text-[var(--sinapse-accent)]'
+                                    : 'border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] text-[var(--sinapse-text-secondary)]'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="mb-1.5 block text-xs font-medium text-[var(--sinapse-text-secondary)]">
+                            Modo do relógio
+                          </label>
+                          <div className="grid grid-cols-1 gap-1.5">
+                            {(['POMODORO', 'STOPWATCH'] as const).map((m) => (
+                              <button
+                                key={m}
+                                type="button"
+                                onClick={() => setMode(m)}
+                                className={`cursor-pointer rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors ${
+                                  mode === m
+                                    ? 'border-[var(--sinapse-accent)] bg-[var(--sinapse-accent-soft)] text-[var(--sinapse-accent)]'
+                                    : 'border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] text-[var(--sinapse-text-secondary)]'
+                                }`}
+                              >
+                                {m === 'POMODORO'
+                                  ? `Pomodoro (${profile?.payload.routine.pomodoroFocusMinutes ?? 50}m)`
+                                  : 'Cronômetro livre'}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                       </div>
                     </div>
-
-                    <div>
-                      <label className="mb-1.5 block text-xs font-medium text-[var(--sinapse-text-secondary)]">
-                        Modo do relógio
-                      </label>
-                      <div className="grid grid-cols-1 gap-1.5">
-                        {(['POMODORO', 'STOPWATCH'] as const).map((m) => (
-                          <button
-                            key={m}
-                            type="button"
-                            onClick={() => setMode(m)}
-                            className={`cursor-pointer rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors ${
-                              mode === m
-                                ? 'border-[var(--sinapse-accent)] bg-[var(--sinapse-accent-soft)] text-[var(--sinapse-accent)]'
-                                : 'border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] text-[var(--sinapse-text-secondary)]'
-                            }`}
-                          >
-                            {m === 'POMODORO'
-                              ? `Pomodoro (${profile?.payload.routine.pomodoroFocusMinutes ?? 50}m)`
-                              : 'Cronômetro livre'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
+                  ) : null}
 
                   <div className="flex justify-end pt-2">
                     <MagneticButton variant="primary" onClick={handleStart}>

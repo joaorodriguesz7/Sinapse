@@ -1,25 +1,27 @@
 import { PrismaClient } from '@prisma/client';
 import { env } from '../config/env.js';
 
-let prismaInstance: PrismaClient | null = null;
+const globalForPrisma = globalThis as typeof globalThis & {
+  sinapsePrisma?: PrismaClient;
+};
 
 export function getPrismaClient(): PrismaClient | null {
   if (!env.DATABASE_URL) {
     return null;
   }
 
-  if (!prismaInstance) {
-    prismaInstance = new PrismaClient({
+  if (!globalForPrisma.sinapsePrisma) {
+    globalForPrisma.sinapsePrisma = new PrismaClient({
       log: env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
     });
   }
 
-  return prismaInstance;
+  return globalForPrisma.sinapsePrisma;
 }
 
 export async function disconnectPrisma(): Promise<void> {
-  if (prismaInstance) {
-    await prismaInstance.$disconnect();
-    prismaInstance = null;
+  if (globalForPrisma.sinapsePrisma) {
+    await globalForPrisma.sinapsePrisma.$disconnect();
+    globalForPrisma.sinapsePrisma = undefined;
   }
 }

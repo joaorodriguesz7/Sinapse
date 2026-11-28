@@ -6,6 +6,7 @@ import {
   BarChart3,
   BookOpen,
   Calendar,
+  CheckSquare,
   Compass,
   LayoutDashboard,
   Play,
@@ -17,7 +18,6 @@ import {
   SunMoon,
   Target,
   Timer,
-  CheckSquare,
 } from 'lucide-react';
 import { LiquidGlassSurface } from '@sinapse/ui';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -61,7 +61,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
       {
         id: 'action-onboarding',
         group: 'Ações rápidas',
-        label: 'Reconfigurar onboarding interativo',
+        label: 'Ajustar objetivo e metas iniciais',
         shortcut: 'O',
         icon: Sparkles,
         action: () => {
@@ -69,18 +69,18 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
           navigate('/onboarding');
         },
       },
-      { id: 'nav-overview', group: 'Navegação', label: 'Visão geral', icon: LayoutDashboard, action: () => { onClose(); navigate('/app'); } },
-      { id: 'nav-sessions', group: 'Navegação', label: 'Sessão de estudos', icon: Timer, action: () => { onClose(); navigate('/app/sessoes'); } },
-      { id: 'nav-calendar', group: 'Navegação', label: 'Calendário', icon: Calendar, action: () => { onClose(); navigate('/app/calendario'); } },
-      { id: 'nav-subjects', group: 'Navegação', label: 'Disciplinas', icon: BookOpen, action: () => { onClose(); navigate('/app/disciplinas'); } },
-      { id: 'nav-cycle', group: 'Navegação', label: 'Ciclo de estudos', icon: Repeat, action: () => { onClose(); navigate('/app/ciclo'); } },
-      { id: 'nav-questions', group: 'Navegação', label: 'Questões', icon: CheckSquare, action: () => { onClose(); navigate('/app/questoes'); } },
-      { id: 'nav-mistakes', group: 'Navegação', label: 'Caderno de erros', icon: AlertTriangle, action: () => { onClose(); navigate('/app/caderno-erros'); } },
-      { id: 'nav-reviews', group: 'Navegação', label: 'Revisões', icon: RotateCcw, action: () => { onClose(); navigate('/app/revisoes'); } },
-      { id: 'nav-analytics', group: 'Navegação', label: 'Desempenho', icon: BarChart3, action: () => { onClose(); navigate('/app/desempenho'); } },
-      { id: 'nav-goals', group: 'Navegação', label: 'Metas', icon: Target, action: () => { onClose(); navigate('/app/metas'); } },
-      { id: 'nav-settings', group: 'Navegação', label: 'Configurações', icon: Settings, action: () => { onClose(); navigate('/app/configuracoes'); } },
-      { id: 'nav-landing', group: 'Navegação', label: 'Página inicial (Cosmos)', icon: Compass, action: () => { onClose(); navigate('/'); } },
+      { id: 'nav-overview', group: 'Navegação principal', label: 'Início', icon: LayoutDashboard, action: () => { onClose(); navigate('/app'); } },
+      { id: 'nav-planning', group: 'Navegação principal', label: 'Planejamento (Agenda, Ciclo e Metas)', icon: Calendar, action: () => { onClose(); navigate('/app/planejamento'); } },
+      { id: 'nav-subjects', group: 'Navegação principal', label: 'Disciplinas e Assuntos', icon: BookOpen, action: () => { onClose(); navigate('/app/disciplinas'); } },
+      { id: 'nav-reviews', group: 'Navegação principal', label: 'Revisões espaçadas', icon: RotateCcw, action: () => { onClose(); navigate('/app/revisoes'); } },
+      { id: 'nav-analytics', group: 'Navegação principal', label: 'Desempenho e Estatísticas', icon: BarChart3, action: () => { onClose(); navigate('/app/desempenho'); } },
+      { id: 'nav-cycle', group: 'Atalhos diretos', label: 'Ciclo de estudos', icon: Repeat, action: () => { onClose(); navigate('/app/planejamento?tab=cycle'); } },
+      { id: 'nav-goals', group: 'Atalhos diretos', label: 'Metas de estudo', icon: Target, action: () => { onClose(); navigate('/app/planejamento?tab=goals'); } },
+      { id: 'nav-questions', group: 'Atalhos diretos', label: 'Questões e simulados', icon: CheckSquare, action: () => { onClose(); navigate('/app/desempenho?tab=questions'); } },
+      { id: 'nav-mistakes', group: 'Atalhos diretos', label: 'Caderno de erros', icon: AlertTriangle, action: () => { onClose(); navigate('/app/desempenho?tab=mistakes'); } },
+      { id: 'nav-sessions', group: 'Atalhos diretos', label: 'Cronômetro completo e histórico', icon: Timer, action: () => { onClose(); navigate('/app/sessoes'); } },
+      { id: 'nav-settings', group: 'Conta', label: 'Configurações', icon: Settings, action: () => { onClose(); navigate('/app/configuracoes'); } },
+      { id: 'nav-landing', group: 'Conta', label: 'Página inicial do Sinapse', icon: Compass, action: () => { onClose(); navigate('/'); } },
     ],
     [navigate, onClose, openQuickSession, theme, toggleTheme],
   );
@@ -106,7 +106,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
           onClick={onClose}
           role="dialog"
           aria-modal="true"
-          aria-label="Paleta de comandos Sinapse"
+          aria-label="Busca rápida do Sinapse"
         >
           <motion.div
             initial={{ opacity: 0, y: -12, scale: 0.98 }}
@@ -134,7 +134,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
               <div className="max-h-[360px] overflow-y-auto p-2">
                 {filtered.length === 0 ? (
                   <p className="px-3 py-8 text-center text-sm text-[var(--sinapse-text-secondary)]">
-                    Nenhum comando encontrado para "{query}".
+                    Nenhum resultado encontrado para "{query}".
                   </p>
                 ) : (
                   filtered.map((item) => {
@@ -150,7 +150,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                           <Icon className="h-4 w-4 text-[var(--sinapse-text-secondary)]" />
                           <span>{item.label}</span>
                         </span>
-                        <span className="text-[11px] text-[var(--sinapse-text-muted)]">
+                        <span className="text-[10px] text-[var(--sinapse-text-muted)]">
                           {item.group}
                         </span>
                       </button>

@@ -45,11 +45,11 @@ export function InteractiveDashboardPreview() {
             <div className="flex items-center gap-2.5">
               <span className="h-2.5 w-2.5 rounded-full bg-[#86EFAC]" />
               <span className="text-xs font-medium text-[var(--sinapse-text-secondary)]">
-                Prévia interativa · Bento Workspace
+                Prévia interativa · Visão do estudante
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <Badge tone="demo">Dados ilustrativos</Badge>
+              <Badge tone="demo">Exemplo interativo</Badge>
               <button
                 type="button"
                 onClick={() => setRunning((r) => !r)}

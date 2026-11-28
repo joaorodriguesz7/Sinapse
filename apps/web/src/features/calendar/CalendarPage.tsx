@@ -23,8 +23,9 @@ import {
 } from '@sinapse/shared';
 import {
   AlertTriangle,
-  CalendarClock,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Plus,
   RefreshCw,
   Trash2,
@@ -32,7 +33,7 @@ import {
 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Badge, LiquidGlassSurface, SurfaceCard } from '@sinapse/ui';
+import { LiquidGlassSurface, SurfaceCard } from '@sinapse/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   createCalendarEvent,
@@ -71,12 +72,13 @@ function toLocalDateTimeInput(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function CalendarPage() {
+export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEventItem | null>(null);
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const { data: events = [], isLoading } = useQuery({
@@ -187,6 +189,7 @@ export function CalendarPage() {
       reminderMinutes: 15,
       description: '',
     });
+    setShowMoreOptions(false);
     setModalOpen(true);
   };
 
@@ -212,6 +215,7 @@ export function CalendarPage() {
       reminderMinutes: ev.reminderMinutes ?? 15,
       description: ev.description ?? '',
     });
+    setShowMoreOptions(Boolean(ev.rrule || ev.description || ev.eventType !== 'STUDY_SESSION'));
     setModalOpen(true);
   };
 
@@ -272,14 +276,25 @@ export function CalendarPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-zinc-400">
-            Planejamento temporal · FullCalendar
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--sinapse-text-primary)] sm:text-3xl">
-            Calendário inteligente
-          </h1>
-        </div>
+        {!embedded ? (
+          <div>
+            <p className="text-xs uppercase tracking-[0.2em] text-zinc-400">
+              Agenda de blocos e prazos
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--sinapse-text-primary)] sm:text-3xl">
+              Calendário inteligente
+            </h1>
+          </div>
+        ) : (
+          <div>
+            <h2 className="text-base font-semibold text-[var(--sinapse-text-primary)]">
+              Calendário inteligente
+            </h2>
+            <p className="text-xs text-zinc-400">
+              Organize seus blocos semanais e acompanhe eventos agendados
+            </p>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2.5">
           <button
@@ -310,7 +325,7 @@ export function CalendarPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <SurfaceCard className="p-4">
           <p className="text-xs text-zinc-400">Planejado vs Realizado</p>
           <p className="mt-1 text-2xl font-semibold text-[var(--sinapse-text-primary)]">
@@ -328,7 +343,7 @@ export function CalendarPage() {
             {summary?.pendingCount ?? 0}
           </p>
           <p className="mt-1 text-xs text-zinc-400">
-            {summary?.completedCount ?? 0} concluídos no ciclo
+            {summary?.completedCount ?? 0} concluídos no período
           </p>
         </SurfaceCard>
 
@@ -344,17 +359,6 @@ export function CalendarPage() {
             {(summary?.conflicts.length ?? 0) > 0
               ? `${summary!.conflicts[0]!.titleA} × ${summary!.conflicts[0]!.titleB}`
               : 'Sem sobreposições detectadas'}
-          </p>
-        </SurfaceCard>
-
-        <SurfaceCard className="p-4">
-          <p className="text-xs text-zinc-400">Integração Google Calendar</p>
-          <div className="mt-2 flex items-center gap-2">
-            <CalendarClock className="h-4 w-4 text-[#B8A6FF]" />
-            <Badge tone="accent">Contrato Sync Pronto</Badge>
-          </div>
-          <p className="mt-1.5 text-[11px] text-zinc-400">
-            Suporte OAuth2 preparado via campos externalEventId/ETag.
           </p>
         </SurfaceCard>
       </div>
@@ -433,34 +437,19 @@ export function CalendarPage() {
                 ) : null}
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="text-xs font-medium text-zinc-300">Tipo</label>
-                  <select
-                    {...form.register('eventType')}
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
-                  >
-                    {(Object.keys(EVENT_TYPE_LABELS) as CalendarEventType[]).map((key) => (
-                      <option key={key} value={key}>
-                        {EVENT_TYPE_LABELS[key]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-zinc-300">Disciplina</label>
-                  <select
-                    {...form.register('subjectId')}
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
-                  >
-                    <option value="">Geral / Sem disciplina</option>
-                    {subjects.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div>
+                <label className="text-xs font-medium text-zinc-300">Disciplina (opcional)</label>
+                <select
+                  {...form.register('subjectId')}
+                  className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
+                >
+                  <option value="">Geral / Sem disciplina</option>
+                  {subjects.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -482,38 +471,67 @@ export function CalendarPage() {
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setShowMoreOptions((prev) => !prev)}
+                className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-zinc-300 hover:bg-white/[0.06]"
+              >
+                <span>Mais opções (tipo, repetição e lembrete)</span>
+                {showMoreOptions ? (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+              </button>
+
+              <div className={showMoreOptions ? 'space-y-3' : 'hidden'}>
                 <div>
-                  <label className="text-xs font-medium text-zinc-300">Recorrência</label>
+                  <label className="text-xs font-medium text-zinc-300">Tipo de evento</label>
                   <select
-                    {...form.register('rruleFreq')}
+                    {...form.register('eventType')}
                     className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
                   >
-                    <option value="NONE">Evento único</option>
-                    <option value="DAILY">Diário (14 dias)</option>
-                    <option value="WEEKLY">Semanal (8 semanas)</option>
+                    {(Object.keys(EVENT_TYPE_LABELS) as CalendarEventType[]).map((key) => (
+                      <option key={key} value={key}>
+                        {EVENT_TYPE_LABELS[key]}
+                      </option>
+                    ))}
                   </select>
                 </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="text-xs font-medium text-zinc-300">Recorrência</label>
+                    <select
+                      {...form.register('rruleFreq')}
+                      className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
+                    >
+                      <option value="NONE">Evento único</option>
+                      <option value="DAILY">Diário (14 dias)</option>
+                      <option value="WEEKLY">Semanal (8 semanas)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-zinc-300">Lembrete (min antes)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={1440}
+                      {...form.register('reminderMinutes')}
+                      className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label className="text-xs font-medium text-zinc-300">Lembrete (minutos antes)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={1440}
-                    {...form.register('reminderMinutes')}
+                  <label className="text-xs font-medium text-zinc-300">Observações</label>
+                  <textarea
+                    rows={2}
+                    {...form.register('description')}
+                    placeholder="Capítulos, tópicos ou caderno de questões alvo..."
                     className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-medium text-zinc-300">Observações</label>
-                <textarea
-                  rows={2}
-                  {...form.register('description')}
-                  placeholder="Capítulos, tópicos ou caderno de questões alvo..."
-                  className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-[#B8A6FF]"
-                />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2">

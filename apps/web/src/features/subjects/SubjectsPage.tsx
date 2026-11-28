@@ -23,9 +23,10 @@ import {
   type TopicItem,
 } from '@sinapse/shared';
 import type { z } from 'zod';
-import { Badge, LiquidGlassSurface, MagneticButton, Skeleton, SurfaceCard } from '@sinapse/ui';
+import { LiquidGlassSurface, MagneticButton, Skeleton, SurfaceCard } from '@sinapse/ui';
 import { PageTransition } from '@/components/PageTransition';
 import { useAuth } from '@/contexts/AuthContext';
+import { useStudyProfile } from '@/hooks/useStudyProfile';
 import {
   createSubject,
   createTopic,
@@ -45,10 +46,12 @@ Tecnologia & Dados,Banco de Dados,Normalização e Índices B-Tree,#5EEAD4,1.5,4
 
 export function SubjectsPage() {
   const { isAuthenticated } = useAuth();
+  const { contentLabel } = useStudyProfile();
   const queryClient = useQueryClient();
 
   const [expandedSubjectIds, setExpandedSubjectIds] = useState<string[]>(['subj-const']);
   const [subjectModalOpen, setSubjectModalOpen] = useState(false);
+  const [showAdvancedFields, setShowAdvancedFields] = useState(false);
   const [editingSubject, setEditingSubject] = useState<SubjectSummary | null>(null);
   const [csvModalOpen, setCsvModalOpen] = useState(false);
   const [csvText, setCsvText] = useState('');
@@ -91,9 +94,10 @@ export function SubjectsPage() {
 
   const openCreateModal = () => {
     setEditingSubject(null);
+    setShowAdvancedFields(false);
     reset({
       name: '',
-      color: SUBJECT_COLOR_PALETTE[0],
+      color: SUBJECT_COLOR_PALETTE[subjects.length % SUBJECT_COLOR_PALETTE.length],
       icon: 'book',
       priority: 3,
       weight: 1.5,
@@ -103,6 +107,7 @@ export function SubjectsPage() {
 
   const openEditModal = (subj: SubjectSummary) => {
     setEditingSubject(subj);
+    setShowAdvancedFields(true);
     reset({
       name: subj.name,
       color: subj.color,
@@ -198,8 +203,8 @@ export function SubjectsPage() {
         {/* Cabeçalho */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-mono uppercase tracking-[0.16em] text-[var(--sinapse-text-secondary)]">
-              Edital & Organização
+            <p className="text-xs uppercase tracking-[0.16em] text-[var(--sinapse-text-secondary)]">
+              {contentLabel} &amp; Organização
             </p>
             <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">
               Disciplinas e Assuntos
@@ -234,7 +239,9 @@ export function SubjectsPage() {
             </p>
           </SurfaceCard>
           <SurfaceCard padding="md">
-            <p className="text-xs text-[var(--sinapse-text-secondary)]">Conclusão média do edital</p>
+            <p className="text-xs text-[var(--sinapse-text-secondary)]">
+              Conclusão média ({contentLabel.toLowerCase()})
+            </p>
             <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-[var(--sinapse-success)]">
               {avgCompletion}%
             </p>
@@ -299,14 +306,9 @@ export function SubjectsPage() {
                         style={{ backgroundColor: subj.color }}
                       />
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="truncate text-base font-semibold">{subj.name}</h2>
-                          <Badge tone="neutral">Peso {subj.weight.toFixed(1)}x</Badge>
-                          <Badge tone="accent">Prioridade {subj.priority}/5</Badge>
-                        </div>
+                        <h2 className="truncate text-base font-semibold">{subj.name}</h2>
                         <p className="mt-0.5 text-xs text-[var(--sinapse-text-secondary)]">
-                          {subj.netHours.toFixed(1)}h líquidas · {subj.questionsSolved} questões (
-                          {subj.accuracyPercent}% acertos) · {subj.completedTopicsCount}/
+                          {subj.netHours.toFixed(1)}h líquidas · {subj.completedTopicsCount}/
                           {subj.topicsCount} assuntos
                         </p>
                       </div>
@@ -315,7 +317,7 @@ export function SubjectsPage() {
                     <div className="flex items-center gap-3">
                       <div className="hidden w-32 sm:block">
                         <div className="mb-1 flex justify-between text-[11px] font-mono">
-                          <span className="text-[var(--sinapse-text-secondary)]">Edital</span>
+                          <span className="text-[var(--sinapse-text-secondary)]">{contentLabel}</span>
                           <span>{subj.completionPercent}%</span>
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--sinapse-bg-canvas)]">
@@ -516,69 +518,86 @@ export function SubjectsPage() {
                     ) : null}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="mb-1 block text-xs text-[var(--sinapse-text-secondary)]">
-                        Prioridade (1 a 5)
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={5}
-                        {...register('priority', { valueAsNumber: true })}
-                        className="w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3 py-2 text-sm text-[var(--sinapse-text-primary)]"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs text-[var(--sinapse-text-secondary)]">
-                        Peso no ciclo
-                      </label>
-                      <input
-                        type="number"
-                        step="0.5"
-                        min={0.5}
-                        max={5}
-                        {...register('weight', { valueAsNumber: true })}
-                        className="w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3 py-2 text-sm text-[var(--sinapse-text-primary)]"
-                      />
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowAdvancedFields((v) => !v)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--sinapse-accent)] hover:underline"
+                  >
+                    {showAdvancedFields ? (
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    )}
+                    Personalizar cor, peso e prioridade (opcional)
+                  </button>
 
-                  <div>
-                    <label className="mb-1 block text-xs text-[var(--sinapse-text-secondary)]">
-                      Ícone editorial
-                    </label>
-                    <select
-                      {...register('icon')}
-                      className="w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3 py-2 text-sm text-[var(--sinapse-text-primary)]"
-                    >
-                      {SUBJECT_ICON_OPTIONS.map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  {showAdvancedFields ? (
+                    <div className="space-y-4 rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)]/50 p-3.5">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="mb-1 block text-xs text-[var(--sinapse-text-secondary)]">
+                            Prioridade (1 a 5)
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            max={5}
+                            {...register('priority', { valueAsNumber: true })}
+                            className="w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3 py-2 text-sm text-[var(--sinapse-text-primary)]"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs text-[var(--sinapse-text-secondary)]">
+                            Peso no ciclo
+                          </label>
+                          <input
+                            type="number"
+                            step="0.5"
+                            min={0.5}
+                            max={5}
+                            {...register('weight', { valueAsNumber: true })}
+                            className="w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3 py-2 text-sm text-[var(--sinapse-text-primary)]"
+                          />
+                        </div>
+                      </div>
 
-                  <div>
-                    <label className="mb-1.5 block text-xs text-[var(--sinapse-text-secondary)]">
-                      Cor identificadora
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {SUBJECT_COLOR_PALETTE.map((hex) => (
-                        <button
-                          key={hex}
-                          type="button"
-                          onClick={() => setValue('color', hex)}
-                          className={`h-7 w-7 cursor-pointer rounded-full border-2 transition-transform ${
-                            selectedColor === hex ? 'scale-110 border-white' : 'border-transparent'
-                          }`}
-                          style={{ backgroundColor: hex }}
-                          aria-label={`Cor ${hex}`}
-                        />
-                      ))}
+                      <div>
+                        <label className="mb-1 block text-xs text-[var(--sinapse-text-secondary)]">
+                          Ícone
+                        </label>
+                        <select
+                          {...register('icon')}
+                          className="w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3 py-2 text-sm text-[var(--sinapse-text-primary)]"
+                        >
+                          {SUBJECT_ICON_OPTIONS.map((opt) => (
+                            <option key={opt.id} value={opt.id}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="mb-1.5 block text-xs text-[var(--sinapse-text-secondary)]">
+                          Cor identificadora
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          {SUBJECT_COLOR_PALETTE.map((hex) => (
+                            <button
+                              key={hex}
+                              type="button"
+                              onClick={() => setValue('color', hex)}
+                              className={`h-7 w-7 cursor-pointer rounded-full border-2 transition-transform ${
+                                selectedColor === hex ? 'scale-110 border-white' : 'border-transparent'
+                              }`}
+                              style={{ backgroundColor: hex }}
+                              aria-label={`Cor ${hex}`}
+                            />
+                          ))}
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  ) : null}
 
                   <div className="flex justify-end gap-2 pt-2">
                     <MagneticButton

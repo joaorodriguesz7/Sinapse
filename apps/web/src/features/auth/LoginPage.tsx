@@ -49,7 +49,7 @@ export function LoginPage() {
             to="/app"
             className="text-xs font-medium text-[var(--sinapse-text-secondary)] hover:text-[var(--sinapse-text-primary)]"
           >
-            Workspace Demo
+            Explorar sem conta
           </Link>
         </div>
       </header>
@@ -62,11 +62,11 @@ export function LoginPage() {
         >
           <LiquidGlassSurface variant="modal" className="p-6 sm:p-8">
             <Badge tone="accent" className="mb-3">
-              Acesso seguro · JWT + HttpOnly
+              Domine sua rotina, supere seus limites.
             </Badge>
             <h1 className="text-2xl font-semibold tracking-[-0.03em]">Entrar no Sinapse</h1>
             <p className="mt-1.5 text-sm text-[var(--sinapse-text-secondary)]">
-              Sincronize sessões líquidas, edital de disciplinas e metas em tempo real.
+              Acesse sua rotina, disciplinas, revisões e evolução de qualquer dispositivo.
             </p>
 
             {!HAS_CONFIGURED_API ? (

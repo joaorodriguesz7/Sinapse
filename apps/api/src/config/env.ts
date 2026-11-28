@@ -90,15 +90,32 @@ export const env: AppEnv = {
   ENABLE_SWAGGER: parsed.data.ENABLE_SWAGGER ?? parsed.data.NODE_ENV !== 'production',
 };
 
-try {
-  validateRuntimeEnv(env);
-} catch (err) {
-  console.error(err instanceof Error ? err.message : err);
-  process.exit(1);
+const isVercelWithoutDatabase = process.env.VERCEL === '1' && !env.DATABASE_URL;
+
+if (!isVercelWithoutDatabase) {
+  try {
+    validateRuntimeEnv(env);
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : err);
+    process.exit(1);
+  }
 }
 
 export function getAllowedOrigins(): string[] {
-  return env.CORS_ORIGIN.split(',')
+  const configured = env.CORS_ORIGIN.split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+
+  if (process.env.VERCEL === '1') {
+    for (const host of [process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]) {
+      if (host) {
+        const origin = host.startsWith('http') ? host : `https://${host}`;
+        if (!configured.includes(origin)) {
+          configured.push(origin);
+        }
+      }
+    }
+  }
+
+  return configured;
 }

@@ -1,6 +1,6 @@
 const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined)?.trim() ?? '';
 
-export const HAS_CONFIGURED_API = Boolean(API_BASE_URL) || !import.meta.env.PROD;
+export const HAS_CONFIGURED_API = true;
 
 export class ApiClientError extends Error {
   public readonly statusCode: number;

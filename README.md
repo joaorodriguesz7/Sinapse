@@ -2,7 +2,9 @@
 
 O **Sinapse** é uma plataforma web full-stack de gerenciamento, planejamento e acompanhamento de estudos, voltada para estudantes universitários, concurseiros e autodidatas que buscam organização, precisão em horas líquidas e estética editorial inspirada no Apple Liquid Glass e no Cosmos.
 
-> **Status atual:** **Fases 1 a 4 concluídas** — Todas as 11 seções operacionais: Auth JWT + Refresh Token Rotation com Argon2id e cookies `HttpOnly`, Onboarding persistido, Disciplinas + CSV, Cronômetro Pomodoro/Tela Cheia/Manual, Calendário Inteligente com FullCalendar, Ciclo Ponderado contínuo, Revisões Espaçadas (`24h/7d/15d/30d/60d`), Questões com penalização, Caderno de Erros, Metas dinâmicas e Analytics completo com exportação JSON/CSV.
+> **Sinapse — "Domine sua rotina, supere seus limites."**
+>
+> **Status atual:** Aplicação refinada e pronta para produção **Vercel + Neon PostgreSQL**, com arquitetura simplificada em 5 eixos (`Início`, `Planejamento`, `Disciplinas`, `Revisões`, `Desempenho`), divulgação progressiva de formulários e identidade oficial em Liquid Glass 3D.
 
 ---
 
@@ -56,20 +58,15 @@ cp .env.example apps/api/.env
 npm install
 ```
 
-### 3. Subir o banco PostgreSQL (opcional na Fase 1, obrigatório a partir da Fase 2)
+### 3. Conectar ao Neon PostgreSQL (sem Docker)
 
-```bash
-docker compose up -d
-```
-
-### 4. Validar schema Prisma e gerar client
+Configure no `.env` e `apps/api/.env` as variáveis do seu projeto **Neon PostgreSQL** (`DATABASE_URL` pooled e `DATABASE_URL_UNPOOLED` direta para migrations):
 
 ```bash
 npm run db:validate
 npm run db:generate
+npm run db:migrate:deploy -w @sinapse/api
 ```
-
-*(Quando o PostgreSQL estiver rodando e quiser criar as tabelas: `npm run db:migrate`)*
 
 ### 5. Iniciar API + Frontend simultaneamente
 
@@ -96,10 +93,12 @@ npm run build                      # Build completo de produção (shared, api, 
 
 ---
 
-## 🧪 Notas sobre a Fase 1 (Dados Demonstrativos)
+## ☁️ Arquitetura Vercel + Neon
 
-Na Fase 1, o Dashboard exibe explicitamente o selo **Modo demonstração (Fase 1)** e consome `GET /api/v1/dashboard/demo` (com fallback transparente para o motor demonstrativo local caso a API não esteja ativa). As escolhas feitas no **Onboarding** (`/onboarding`) e as sessões cronometradas no **Iniciar sessão** são persistidas localmente para refletir imediatamente metas, disciplinas, contagem regressiva e horas líquidas no workspace, preparando a transição limpa para persistência autenticada no PostgreSQL na **Fase 2**.
+- **Frontend React/Vite** e **API Fastify Serverless** (`api/index.ts`) implantados juntos via `vercel.json`.
+- **Banco Neon PostgreSQL** conectado via `DATABASE_URL` (pooled) e `DATABASE_URL_UNPOOLED` (`directUrl` no Prisma para `prisma migrate deploy`).
+- Caso o banco ainda não esteja vinculado no ambiente, o workspace opera com persistência local no navegador sem interromper o uso.
 
 ---
 
-**Sinapse — O seu futuro começa com foco.**
+**Sinapse — Domine sua rotina, supere seus limites.**

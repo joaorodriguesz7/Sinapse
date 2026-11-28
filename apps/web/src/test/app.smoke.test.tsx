@@ -45,6 +45,9 @@ describe('Sinapse Web — Fase 1 Smoke Tests', () => {
   it('renderiza a Landing Page com headline e CTA oficiais', () => {
     renderAt('/');
     expect(screen.getByText('O seu futuro começa com foco.')).toBeInTheDocument();
+    expect(screen.getAllByText(/Domine sua rotina, supere seus limites\./i).length).toBeGreaterThan(
+      0,
+    );
     expect(
       screen.getByText(
         'Organize seus estudos, acompanhe sua evolução e transforme disciplina em resultados.',
@@ -68,7 +71,12 @@ describe('Sinapse Web — Fase 1 Smoke Tests', () => {
     renderAt('/app');
 
     expect(await screen.findByText('Horas líquidas hoje')).toBeInTheDocument();
-    expect(screen.getByText(/Modo demonstração:/i)).toBeInTheDocument();
+    expect(screen.getByText(/modo demonstração/i)).toBeInTheDocument();
+    expect(screen.getAllByText('Início').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Planejamento').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Disciplinas').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Revisões').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Desempenho').length).toBeGreaterThan(0);
     expect(screen.getByText('Horas na semana')).toBeInTheDocument();
     expect(screen.getByText('Planejamento do dia')).toBeInTheDocument();
     expect(screen.getByText('Próximas revisões')).toBeInTheDocument();

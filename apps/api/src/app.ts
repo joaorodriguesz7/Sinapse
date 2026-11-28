@@ -20,7 +20,7 @@ export interface BuildAppOptions {
 function createUnavailableRepositories(): AppRepositories {
   const unavailable = (): never => {
     throw new AppError(
-      'Banco de dados PostgreSQL não configurado. Defina DATABASE_URL e suba o container para usar rotas persistentes.',
+      'Banco de dados PostgreSQL não configurado. Conecte o banco Neon (DATABASE_URL) para usar rotas persistentes.',
       503,
       'DATABASE_UNAVAILABLE',
     );

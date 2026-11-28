@@ -93,7 +93,10 @@ describe('Sinapse Web — Fases 3 e 4 Tests', () => {
     ).toBeInTheDocument();
 
     renderAt('/app/desempenho');
-    expect(await screen.findByText('Desempenho e Analytics')).toBeInTheDocument();
+    expect((await screen.findAllByRole('heading', { name: 'Desempenho' })).length).toBeGreaterThan(
+      0,
+    );
+    expect(await screen.findByText('Evolução e indicadores')).toBeInTheDocument();
     expect(
       await screen.findByLabelText('Heatmap de consistência diária'),
     ).toBeInTheDocument();

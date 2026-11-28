@@ -56,9 +56,9 @@ export function BrandSplash() {
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 0.72, y: 0 }}
               transition={{ delay: 0.25, duration: 0.35 }}
-              className="text-xs tracking-[0.22em] uppercase text-[var(--sinapse-text-secondary)]"
+              className="text-center text-xs tracking-[0.18em] uppercase text-[var(--sinapse-text-secondary)]"
             >
-              Personal Study Workspace
+              Domine sua rotina, supere seus limites.
             </motion.p>
           </motion.div>
         </motion.div>

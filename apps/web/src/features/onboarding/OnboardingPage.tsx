@@ -259,10 +259,22 @@ export function OnboardingPage() {
             </MagneticButton>
 
             {step < totalSteps - 1 ? (
-              <MagneticButton type="button" variant="primary" size="md" onClick={goNext}>
-                Continuar
-                <ArrowRight className="h-4 w-4" />
-              </MagneticButton>
+              <div className="flex items-center gap-2.5">
+                {step >= 3 ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleFinish()}
+                    disabled={isGenerating}
+                    className="cursor-pointer rounded-full border border-[var(--sinapse-border)] px-3.5 py-2 text-xs font-medium text-[var(--sinapse-text-secondary)] hover:text-[var(--sinapse-text-primary)] disabled:opacity-50"
+                  >
+                    Pular e começar agora
+                  </button>
+                ) : null}
+                <MagneticButton type="button" variant="primary" size="md" onClick={goNext}>
+                  Continuar
+                  <ArrowRight className="h-4 w-4" />
+                </MagneticButton>
+              </div>
             ) : (
               <MagneticButton
                 type="button"

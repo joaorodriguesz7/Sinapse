@@ -2,11 +2,33 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "npm install",
-  "buildCommand": "npm run build -w @sinapse/shared && npm run build -w @sinapse/web",
+  "buildCommand": "npm run db:generate -w @sinapse/api && (if [ -n \"$DATABASE_URL\" ] && [ -n \"$DATABASE_URL_UNPOOLED\" ]; then npm run db:migrate:deploy -w @sinapse/api; fi) && npm run build -w @sinapse/shared && npm run build -w @sinapse/api && npm run build -w @sinapse/web",
   "outputDirectory": "apps/web/dist",
+  "functions": {
+    "api/index.ts": {
+      "maxDuration": 30,
+      "includeFiles": "{apps/api/prisma/schema.prisma,node_modules/.prisma/client/**}"
+    }
+  },
   "rewrites": [
     {
-      "source": "/((?!assets/).*)",
+      "source": "/api/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/health",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/docs",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/docs/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/((?!api/|assets/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]
