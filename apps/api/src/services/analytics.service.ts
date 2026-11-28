@@ -264,10 +264,15 @@ export class AnalyticsService {
       }));
 
     // 9. Streaks & Productivity Indicators (paridade com DashboardService)
+    const studiedDayTotals = new Map<string, number>();
+    for (const s of allSessions) {
+      const key = getDateKeyInTz(s.startedAt, timezone);
+      studiedDayTotals.set(key, (studiedDayTotals.get(key) ?? 0) + s.netDurationSeconds);
+    }
     const studiedDayKeys = new Set(
-      allSessions
-        .filter((s) => s.netDurationSeconds >= 60)
-        .map((s) => getDateKeyInTz(s.startedAt, timezone)),
+      Array.from(studiedDayTotals.entries())
+        .filter(([, seconds]) => seconds > 0)
+        .map(([key]) => key),
     );
     let currentStreakDays = 0;
     let cursorKey = studiedDayKeys.has(todayKey) ? todayKey : shiftDateKey(todayKey, -1);

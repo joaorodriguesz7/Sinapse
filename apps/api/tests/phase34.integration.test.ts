@@ -288,16 +288,48 @@ describe('Sinapse API — Fases 3 e 4 (Calendário, Ciclos, Revisões, Questões
     });
     expect(completeGoalRes.statusCode).toBe(200);
 
-    const analyticsRes = await app.inject({
-      method: 'GET',
-      url: '/api/v1/analytics?period=30d',
+    const shortSessionStart = await app.inject({
+      method: 'POST',
+      url: '/api/v1/study-sessions/start',
       headers: { cookie: cookieHeader },
+      payload: {
+        subjectId: subjectConstId,
+        topicId,
+        studyType: 'THEORY',
+        mode: 'POMODORO',
+      },
     });
+    expect(shortSessionStart.statusCode).toBe(201);
+
+    const shortSessionFinish = await app.inject({
+      method: 'POST',
+      url: `/api/v1/study-sessions/${shortSessionStart.json().id}/finish`,
+      headers: { cookie: cookieHeader },
+      payload: { notes: 'Sessão curta para paridade de sequência' },
+    });
+    expect(shortSessionFinish.statusCode).toBe(200);
+
+    const [dashboardRes, analyticsRes] = await Promise.all([
+      app.inject({
+        method: 'GET',
+        url: '/api/v1/dashboard?period=7d',
+        headers: { cookie: cookieHeader },
+      }),
+      app.inject({
+        method: 'GET',
+        url: '/api/v1/analytics?period=30d',
+        headers: { cookie: cookieHeader },
+      }),
+    ]);
+    expect(dashboardRes.statusCode).toBe(200);
     expect(analyticsRes.statusCode).toBe(200);
+    const dashboard = dashboardRes.json();
     const analytics = analyticsRes.json();
     expect(analytics.hoursEvolution.length).toBeGreaterThan(0);
     expect(analytics.consistencyHeatmap).toHaveLength(84);
     expect(analytics.productivityIndicators.resolvedMistakesRatePct).toBe(100);
+    expect(analytics.productivityIndicators.currentStreakDays).toBeGreaterThanOrEqual(1);
+    expect(analytics.productivityIndicators.currentStreakDays).toBe(dashboard.kpis.streakDays);
     expect(analytics.studyTypeDistribution).toHaveLength(4);
     expect(analytics.completedGoalsHistory.some((g: { targetLabel: string }) => g.targetLabel.includes('h líquidas'))).toBe(true);
   });
