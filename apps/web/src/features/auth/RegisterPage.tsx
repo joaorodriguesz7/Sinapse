@@ -3,12 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'motion/react';
-import { ArrowRight, Info, Lock, Mail, User } from 'lucide-react';
+import { ArrowRight, Lock, Mail, User } from 'lucide-react';
 import { registerInputSchema, type RegisterInput } from '@sinapse/shared';
 import { Badge, LiquidGlassSurface, MagneticButton, SinapseLogo } from '@sinapse/ui';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useAuth } from '@/contexts/AuthContext';
-import { ApiClientError, HAS_CONFIGURED_API } from '@/services/api-client';
+import { ApiClientError } from '@/services/api-client';
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -27,7 +27,7 @@ export function RegisterPage() {
     setServerError(null);
     try {
       await registerAccount(values);
-      navigate('/onboarding');
+      navigate('/onboarding', { replace: true });
     } catch (err) {
       if (err instanceof ApiClientError) {
         setServerError(err.message);
@@ -46,10 +46,10 @@ export function RegisterPage() {
         <div className="flex items-center gap-3">
           <ThemeToggle compact />
           <Link
-            to="/app"
+            to="/entrar"
             className="text-xs font-medium text-[var(--sinapse-text-secondary)] hover:text-[var(--sinapse-text-primary)]"
           >
-            Explorar sem conta
+            Entrar
           </Link>
         </div>
       </header>
@@ -66,24 +66,8 @@ export function RegisterPage() {
             </Badge>
             <h1 className="text-2xl font-semibold tracking-[-0.03em]">Criar conta no Sinapse</h1>
             <p className="mt-1.5 text-sm text-[var(--sinapse-text-secondary)]">
-              Configure seu objetivo, metas e disciplinas em menos de um minuto.
+              Crie sua conta para personalizar o Dashboard nas 5 etapas seguintes.
             </p>
-
-            {!HAS_CONFIGURED_API ? (
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[var(--sinapse-accent)]/30 bg-[var(--sinapse-accent-soft)] p-3 text-xs text-[var(--sinapse-text-secondary)]">
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sinapse-accent)]" />
-                <span>
-                  Este deploy está operando em modo demonstração estático.{' '}
-                  <Link
-                    to="/onboarding"
-                    className="font-semibold text-[var(--sinapse-accent)] underline"
-                  >
-                    Configurar workspace sem cadastro
-                  </Link>
-                  .
-                </span>
-              </div>
-            ) : null}
 
             <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="mt-6 space-y-4">
               <div>

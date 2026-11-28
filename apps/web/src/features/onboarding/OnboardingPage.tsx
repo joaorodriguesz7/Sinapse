@@ -31,7 +31,7 @@ const INITIAL_SUBJECTS: OnboardingSubject[] = [
 export function OnboardingPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { isAuthenticated, refreshUser } = useAuth();
+  const { user, isAuthenticated, refreshUser } = useAuth();
   const { theme, glassQuality, setTheme, setGlassQuality } = useTheme();
   const { saveOnboardingProfile, profile } = useWorkspace();
 
@@ -41,7 +41,7 @@ export function OnboardingPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [studentName, setStudentName] = useState(
-    () => profile?.payload.studentName ?? 'Estudante',
+    () => user?.name ?? profile?.payload.studentName ?? 'Estudante',
   );
   const [objective, setObjective] = useState<StudyObjective>(
     () => profile?.payload.objective ?? 'PUBLIC_EXAM',
@@ -139,7 +139,9 @@ export function OnboardingPage() {
         await refreshUser();
         await queryClient.invalidateQueries();
       }
-      navigate('/app');
+      navigate('/app', { replace: true });
+    } catch {
+      setErrorMessage('Não foi possível salvar sua personalização agora. Tente novamente.');
     } finally {
       setIsGenerating(false);
     }
@@ -157,13 +159,19 @@ export function OnboardingPage() {
           <SinapseLogo size={24} showWordmark />
         </button>
 
-        <button
-          type="button"
-          onClick={() => navigate('/app')}
-          className="cursor-pointer text-xs font-medium text-[var(--sinapse-text-secondary)] hover:text-[var(--sinapse-text-primary)]"
-        >
-          Ir direto ao Dashboard
-        </button>
+        {user?.onboardingCompletedAt ? (
+          <button
+            type="button"
+            onClick={() => navigate('/app')}
+            className="cursor-pointer text-xs font-medium text-[var(--sinapse-text-secondary)] hover:text-[var(--sinapse-text-primary)]"
+          >
+            Voltar ao Dashboard
+          </button>
+        ) : (
+          <span className="text-xs font-medium text-[var(--sinapse-text-secondary)]">
+            Personalização · 5 etapas
+          </span>
+        )}
       </header>
 
       {/* Container fluido VEED-inspired */}
@@ -259,22 +267,10 @@ export function OnboardingPage() {
             </MagneticButton>
 
             {step < totalSteps - 1 ? (
-              <div className="flex items-center gap-2.5">
-                {step >= 3 ? (
-                  <button
-                    type="button"
-                    onClick={() => void handleFinish()}
-                    disabled={isGenerating}
-                    className="cursor-pointer rounded-full border border-[var(--sinapse-border)] px-3.5 py-2 text-xs font-medium text-[var(--sinapse-text-secondary)] hover:text-[var(--sinapse-text-primary)] disabled:opacity-50"
-                  >
-                    Pular e começar agora
-                  </button>
-                ) : null}
-                <MagneticButton type="button" variant="primary" size="md" onClick={goNext}>
-                  Continuar
-                  <ArrowRight className="h-4 w-4" />
-                </MagneticButton>
-              </div>
+              <MagneticButton type="button" variant="primary" size="md" onClick={goNext}>
+                Continuar
+                <ArrowRight className="h-4 w-4" />
+              </MagneticButton>
             ) : (
               <MagneticButton
                 type="button"

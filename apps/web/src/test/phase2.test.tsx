@@ -8,6 +8,13 @@ import { ThemeProvider } from '@/contexts/ThemeContext';
 import { WorkspaceProvider } from '@/contexts/WorkspaceContext';
 import { AppRoutes } from '@/App';
 
+vi.mock('@/components/RouteGuards', () => ({
+  AuthLoadingScreen: () => <div>loading</div>,
+  RedirectIfAuthenticated: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  RequireAuthForOnboarding: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  RequireAuthAndOnboarding: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
 vi.mock('recharts', async () => {
   const actual = await vi.importActual<typeof import('recharts')>('recharts');
   return {
@@ -26,7 +33,7 @@ function renderAt(initialRoute: string) {
   return render(
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
+        <AuthProvider initialUser={null}>
           <ThemeProvider>
             <WorkspaceProvider>
               <MemoryRouter initialEntries={[initialRoute]}>

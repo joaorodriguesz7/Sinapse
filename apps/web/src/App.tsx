@@ -4,6 +4,11 @@ import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { LiquidGlassFilterDefs, Skeleton } from '@sinapse/ui';
 import { BrandSplash } from '@/components/BrandSplash';
+import {
+  RedirectIfAuthenticated,
+  RequireAuthAndOnboarding,
+  RequireAuthForOnboarding,
+} from '@/components/RouteGuards';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { WorkspaceProvider } from '@/contexts/WorkspaceContext';
@@ -63,11 +68,39 @@ export function AppRoutes() {
     <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/entrar" element={<LoginPage />} />
-        <Route path="/cadastro" element={<RegisterPage />} />
-        <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route
+          path="/entrar"
+          element={
+            <RedirectIfAuthenticated>
+              <LoginPage />
+            </RedirectIfAuthenticated>
+          }
+        />
+        <Route
+          path="/cadastro"
+          element={
+            <RedirectIfAuthenticated>
+              <RegisterPage />
+            </RedirectIfAuthenticated>
+          }
+        />
+        <Route
+          path="/onboarding"
+          element={
+            <RequireAuthForOnboarding>
+              <OnboardingPage />
+            </RequireAuthForOnboarding>
+          }
+        />
 
-        <Route path="/app" element={<AppShell />}>
+        <Route
+          path="/app"
+          element={
+            <RequireAuthAndOnboarding>
+              <AppShell />
+            </RequireAuthAndOnboarding>
+          }
+        >
           <Route index element={<DashboardPage />} />
           <Route path="planejamento" element={<PlanningHubPage />} />
           <Route path="calendario" element={<PlanningHubPage defaultTab="calendar" />} />

@@ -5,7 +5,6 @@ import {
   ArrowRight,
   CalendarClock,
   Flame,
-  Info,
   Play,
   RotateCcw,
 } from 'lucide-react';
@@ -43,26 +42,6 @@ export function DashboardPage() {
   return (
     <PageTransition>
       <div className="space-y-5">
-        {!isAuthenticated ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--sinapse-accent)]/25 bg-[var(--sinapse-accent-soft)] px-4 py-2.5 text-xs">
-            <div className="flex items-center gap-2.5 text-[var(--sinapse-text-primary)]">
-              <Info className="h-4 w-4 shrink-0 text-[var(--sinapse-accent)]" />
-              <span>
-                Você está explorando o modo demonstração com exemplos prontos. Entre para salvar seu
-                progresso na nuvem.
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              <Link
-                to="/entrar"
-                className="font-semibold text-[var(--sinapse-text-primary)] underline-offset-4 hover:underline"
-              >
-                Entrar ou criar conta
-              </Link>
-            </div>
-          </div>
-        ) : null}
-
         {/* Cabeçalho calmo */}
         <div className="flex flex-wrap items-end justify-between gap-4 pt-1">
           <div>

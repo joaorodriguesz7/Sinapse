@@ -241,7 +241,7 @@ export function AppShell() {
                           type="button"
                           onClick={() => {
                             setProfileMenuOpen(false);
-                            void logout();
+                            void logout().then(() => navigate('/', { replace: true }));
                           }}
                           className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-rose-300 transition-colors hover:bg-rose-500/10"
                         >
@@ -519,7 +519,7 @@ export function AppShell() {
                     type="button"
                     onClick={() => {
                       setMobileMenuOpen(false);
-                      void logout();
+                      void logout().then(() => navigate('/', { replace: true }));
                     }}
                     className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 py-2.5 text-xs font-medium text-rose-300"
                   >

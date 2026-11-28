@@ -1,19 +1,21 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'motion/react';
-import { ArrowRight, Info, Lock, Mail } from 'lucide-react';
+import { ArrowRight, Lock, Mail } from 'lucide-react';
 import { loginInputSchema, type LoginInput } from '@sinapse/shared';
 import { Badge, LiquidGlassSurface, MagneticButton, SinapseLogo } from '@sinapse/ui';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useAuth } from '@/contexts/AuthContext';
-import { ApiClientError, HAS_CONFIGURED_API } from '@/services/api-client';
+import { ApiClientError } from '@/services/api-client';
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
+  const from = (location.state as { from?: string } | null)?.from;
 
   const {
     register,
@@ -27,7 +29,12 @@ export function LoginPage() {
     setServerError(null);
     try {
       const user = await login(values);
-      navigate(user.onboardingCompletedAt ? '/app' : '/onboarding');
+      const nextTarget = user.onboardingCompletedAt
+        ? from && from.startsWith('/app')
+          ? from
+          : '/app'
+        : '/onboarding';
+      navigate(nextTarget, { replace: true });
     } catch (err) {
       if (err instanceof ApiClientError) {
         setServerError(err.message);
@@ -46,10 +53,10 @@ export function LoginPage() {
         <div className="flex items-center gap-3">
           <ThemeToggle compact />
           <Link
-            to="/app"
+            to="/cadastro"
             className="text-xs font-medium text-[var(--sinapse-text-secondary)] hover:text-[var(--sinapse-text-primary)]"
           >
-            Explorar sem conta
+            Criar conta
           </Link>
         </div>
       </header>
@@ -68,19 +75,6 @@ export function LoginPage() {
             <p className="mt-1.5 text-sm text-[var(--sinapse-text-secondary)]">
               Acesse sua rotina, disciplinas, revisões e evolução de qualquer dispositivo.
             </p>
-
-            {!HAS_CONFIGURED_API ? (
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[var(--sinapse-accent)]/30 bg-[var(--sinapse-accent-soft)] p-3 text-xs text-[var(--sinapse-text-secondary)]">
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sinapse-accent)]" />
-                <span>
-                  Este deploy está operando em modo demonstração estático.{' '}
-                  <Link to="/app" className="font-semibold text-[var(--sinapse-accent)] underline">
-                    Acessar workspace completo sem login
-                  </Link>
-                  .
-                </span>
-              </div>
-            ) : null}
 
             <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="mt-6 space-y-4">
               <div>

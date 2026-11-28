@@ -27,10 +27,16 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({
+  children,
+  initialUser,
+}: {
+  children: ReactNode;
+  initialUser?: AuthUser | null;
+}) {
   const queryClient = useQueryClient();
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [isLoadingAuth, setIsLoadingAuth] = useState(true);
+  const [user, setUser] = useState<AuthUser | null>(() => initialUser ?? null);
+  const [isLoadingAuth, setIsLoadingAuth] = useState(() => initialUser === undefined);
 
   const refreshUser = useCallback(async () => {
     const me = await fetchCurrentUser();
@@ -39,6 +45,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (initialUser !== undefined) {
+      return;
+    }
     let active = true;
     void fetchCurrentUser().then((me) => {
       if (!active) return;
@@ -48,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialUser]);
 
   const login = useCallback(
     async (input: LoginInput) => {

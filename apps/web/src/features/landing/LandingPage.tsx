@@ -3,12 +3,19 @@ import { motion } from 'motion/react';
 import { ArrowRight, CheckCircle2, Compass, Layers3, Sparkles } from 'lucide-react';
 import { Badge, LiquidGlassSurface, MagneticButton, SinapseLogo, SurfaceCard } from '@sinapse/ui';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { useAuth } from '@/contexts/AuthContext';
 import { FeatureBentoShowcase } from './FeatureBentoShowcase';
 import { HeroFloatingArtifacts } from './HeroFloatingArtifacts';
 import { InteractiveDashboardPreview } from './InteractiveDashboardPreview';
 
 export function LandingPage() {
   const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuth();
+  const startTarget = isAuthenticated
+    ? user?.onboardingCompletedAt
+      ? '/app'
+      : '/onboarding'
+    : '/cadastro';
 
   return (
     <div className="sinapse-ambient-backdrop min-h-screen bg-[var(--sinapse-bg-canvas)] text-[var(--sinapse-text-primary)]">
@@ -30,27 +37,42 @@ export function LandingPage() {
               <a href="#metodo" className="transition-colors hover:text-[var(--sinapse-text-primary)]">
                 Método
               </a>
-              <Link to="/app" className="transition-colors hover:text-[var(--sinapse-text-primary)]">
-                Explorar plataforma
-              </Link>
+              {isAuthenticated ? (
+                <Link to={startTarget} className="transition-colors hover:text-[var(--sinapse-text-primary)]">
+                  Meu painel
+                </Link>
+              ) : null}
             </nav>
 
             <div className="flex items-center gap-2">
               <ThemeToggle compact />
-              <Link
-                to="/entrar"
-                className="hidden rounded-full border border-[var(--sinapse-border)] px-3.5 py-1.5 text-xs font-medium text-[var(--sinapse-text-secondary)] transition-colors hover:border-[var(--sinapse-border-strong)] hover:text-[var(--sinapse-text-primary)] sm:inline-flex"
-              >
-                Entrar
-              </Link>
-              <MagneticButton
-                size="sm"
-                variant="primary"
-                onClick={() => navigate('/onboarding')}
-              >
-                Começar agora
-                <ArrowRight className="h-3.5 w-3.5" />
-              </MagneticButton>
+              {!isAuthenticated ? (
+                <>
+                  <Link
+                    to="/entrar"
+                    className="hidden rounded-full border border-[var(--sinapse-border)] px-3.5 py-1.5 text-xs font-medium text-[var(--sinapse-text-secondary)] transition-colors hover:border-[var(--sinapse-border-strong)] hover:text-[var(--sinapse-text-primary)] sm:inline-flex"
+                  >
+                    Entrar
+                  </Link>
+                  <MagneticButton
+                    size="sm"
+                    variant="primary"
+                    onClick={() => navigate(startTarget)}
+                  >
+                    Começar agora
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </MagneticButton>
+                </>
+              ) : (
+                <MagneticButton
+                  size="sm"
+                  variant="primary"
+                  onClick={() => navigate(startTarget)}
+                >
+                  Abrir painel
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </MagneticButton>
+              )}
             </div>
           </div>
         </LiquidGlassSurface>
@@ -97,13 +119,15 @@ export function LandingPage() {
             transition={{ duration: 0.55, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="mt-9 flex flex-wrap items-center justify-center gap-3.5"
           >
-            <MagneticButton size="lg" variant="primary" onClick={() => navigate('/onboarding')}>
+            <MagneticButton size="lg" variant="primary" onClick={() => navigate(startTarget)}>
               Começar agora
               <ArrowRight className="h-4 w-4" />
             </MagneticButton>
-            <MagneticButton size="lg" variant="glass" onClick={() => navigate('/app')}>
-              Explorar sem conta
-            </MagneticButton>
+            {!isAuthenticated ? (
+              <MagneticButton size="lg" variant="glass" onClick={() => navigate('/entrar')}>
+                Já tenho conta
+              </MagneticButton>
+            ) : null}
           </motion.div>
         </div>
 
@@ -163,12 +187,20 @@ export function LandingPage() {
             <span>· Domine sua rotina, supere seus limites.</span>
           </div>
           <div className="flex items-center gap-5">
-            <Link to="/onboarding" className="hover:text-[var(--sinapse-text-primary)]">
-              Configuração inicial
-            </Link>
-            <Link to="/app" className="hover:text-[var(--sinapse-text-primary)]">
-              Abrir plataforma
-            </Link>
+            {isAuthenticated ? (
+              <Link to={startTarget} className="hover:text-[var(--sinapse-text-primary)]">
+                Abrir painel
+              </Link>
+            ) : (
+              <>
+                <Link to="/cadastro" className="hover:text-[var(--sinapse-text-primary)]">
+                  Criar conta
+                </Link>
+                <Link to="/entrar" className="hover:text-[var(--sinapse-text-primary)]">
+                  Entrar
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </footer>
