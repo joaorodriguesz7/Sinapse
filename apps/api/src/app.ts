@@ -35,6 +35,11 @@ function createUnavailableRepositories(): AppRepositories {
     goals: proxy as unknown as AppRepositories['goals'],
     onboarding: proxy as unknown as AppRepositories['onboarding'],
     dashboard: proxy as unknown as AppRepositories['dashboard'],
+    calendar: proxy as unknown as AppRepositories['calendar'],
+    cycles: proxy as unknown as AppRepositories['cycles'],
+    reviews: proxy as unknown as AppRepositories['reviews'],
+    questions: proxy as unknown as AppRepositories['questions'],
+    mistakes: proxy as unknown as AppRepositories['mistakes'],
   };
 }
 

@@ -1,0 +1,317 @@
+import type { AnalyticsPeriod, AnalyticsResponse } from '@sinapse/shared';
+import type {
+  AuthRepository,
+  CalendarRepository,
+  GoalRepository,
+  MistakeRepository,
+  QuestionRepository,
+  ReviewRepository,
+  StudySessionRepository,
+  SubjectRepository,
+} from '../repositories/contracts.js';
+
+function dayKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function periodStartDate(period: AnalyticsPeriod, now: Date): Date {
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  if (period === '7d') {
+    start.setDate(start.getDate() - 6);
+    return start;
+  }
+  if (period === '30d') {
+    start.setDate(start.getDate() - 29);
+    return start;
+  }
+  if (period === '90d') {
+    start.setDate(start.getDate() - 89);
+    return start;
+  }
+  return new Date(0);
+}
+
+const STUDY_TYPE_LABELS: Record<string, string> = {
+  THEORY: 'Teoria',
+  QUESTIONS: 'Questões',
+  REVIEW: 'Revisão',
+  MOCK_EXAM: 'Simulado',
+};
+
+export class AnalyticsService {
+  constructor(
+    private readonly authRepo: AuthRepository,
+    private readonly subjectRepo: SubjectRepository,
+    private readonly sessionRepo: StudySessionRepository,
+    private readonly questionRepo: QuestionRepository,
+    private readonly reviewRepo: ReviewRepository,
+    private readonly goalRepo: GoalRepository,
+    private readonly mistakeRepo: MistakeRepository,
+    private readonly calendarRepo: CalendarRepository,
+  ) {}
+
+  async getAnalytics(userId: string, period: AnalyticsPeriod): Promise<AnalyticsResponse> {
+    const now = new Date();
+    const since = periodStartDate(period, now);
+    const heatmapStart = new Date(now);
+    heatmapStart.setHours(0, 0, 0, 0);
+    heatmapStart.setDate(heatmapStart.getDate() - 83); // 12 weeks (84 days)
+
+    const [
+      user,
+      subjects,
+      topics,
+      allSessions,
+      allQuestions,
+      reviews,
+      goals,
+      mistakes,
+      calendarEvents,
+    ] = await Promise.all([
+      this.authRepo.findUserById(userId),
+      this.subjectRepo.listSubjects(userId),
+      this.subjectRepo.listTopics(userId),
+      this.sessionRepo.listCompletedSessionsSince(userId, new Date(0)),
+      this.questionRepo.listQuestionLogs(userId),
+      this.reviewRepo.listReviews(userId, {}),
+      this.goalRepo.listGoals(userId),
+      this.mistakeRepo.listMistakeNotes(userId),
+      this.calendarRepo.listEvents(userId, { from: since, to: now }),
+    ]);
+
+    const dailyTargetHours = user?.preferences.dailyHoursTarget ?? 3;
+    const periodSessions = allSessions.filter((s) => s.startedAt >= since);
+    const periodQuestions = allQuestions.filter((q) => q.solvedAt >= since);
+
+    // 1. Hours Evolution (Area + Planned vs Actual line)
+    const chartDays = period === '7d' ? 7 : period === '30d' ? 14 : period === '90d' ? 30 : 14;
+    const hoursEvolution = Array.from({ length: chartDays }, (_, idx) => {
+      const date = new Date(now);
+      date.setHours(0, 0, 0, 0);
+      date.setDate(date.getDate() - (chartDays - 1 - idx));
+      const key = dayKey(date);
+      const daySeconds = allSessions
+        .filter((s) => dayKey(s.startedAt) === key)
+        .reduce((acc, s) => acc + s.netDurationSeconds, 0);
+      return {
+        dateIso: key,
+        label: date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+        plannedHours: dailyTargetHours,
+        actualHours: Number((daySeconds / 3600).toFixed(2)),
+      };
+    });
+
+    // 2. Hours by Subject + 3. Time Distribution
+    const totalPeriodSeconds = periodSessions.reduce((acc, s) => acc + s.netDurationSeconds, 0);
+    const totalMinutes = Math.round(totalPeriodSeconds / 60);
+    const hoursBySubject = subjects.map((subj) => {
+      const seconds = periodSessions
+        .filter((s) => s.subjectId === subj.id)
+        .reduce((acc, s) => acc + s.netDurationSeconds, 0);
+      const hours = Number((seconds / 3600).toFixed(2));
+      const totalWeight = subjects.reduce((acc, s) => acc + s.weight, 0) || 1;
+      const targetHours = Number(
+        (((subj.weight / totalWeight) * (user?.preferences.weeklyHoursTarget ?? 18))).toFixed(1),
+      );
+      return {
+        subjectId: subj.id,
+        subjectName: subj.name,
+        color: subj.color,
+        hours,
+        targetHours,
+      };
+    });
+
+    const timeDistribution = subjects
+      .map((subj) => {
+        const seconds = periodSessions
+          .filter((s) => s.subjectId === subj.id)
+          .reduce((acc, s) => acc + s.netDurationSeconds, 0);
+        const minutes = Math.round(seconds / 60);
+        return {
+          subjectId: subj.id,
+          subjectName: subj.name,
+          color: subj.color,
+          minutes,
+          percentage: totalMinutes > 0 ? Math.round((minutes / totalMinutes) * 100) : 0,
+        };
+      })
+      .filter((item) => item.minutes > 0 || subjects.length <= 6);
+
+    // 4. Consistency Heatmap (84 days)
+    const minutesByDay = new Map<string, number>();
+    for (const s of allSessions) {
+      const key = dayKey(s.startedAt);
+      minutesByDay.set(key, (minutesByDay.get(key) ?? 0) + Math.round(s.netDurationSeconds / 60));
+    }
+    const consistencyHeatmap = Array.from({ length: 84 }, (_, idx) => {
+      const d = new Date(heatmapStart);
+      d.setDate(heatmapStart.getDate() + idx);
+      const key = dayKey(d);
+      const minutes = minutesByDay.get(key) ?? 0;
+      const level =
+        minutes === 0 ? 0 : minutes < 45 ? 1 : minutes < 120 ? 2 : minutes < 210 ? 3 : 4;
+      return { dateIso: key, minutes, level };
+    });
+
+    // 5. Subject Radar
+    const maxSubjectSeconds = Math.max(
+      3600,
+      ...subjects.map((subj) =>
+        periodSessions
+          .filter((s) => s.subjectId === subj.id)
+          .reduce((acc, s) => acc + s.netDurationSeconds, 0),
+      ),
+    );
+    const subjectRadar = subjects.slice(0, 8).map((subj) => {
+      const subjTopics = topics.filter((t) => t.subjectId === subj.id);
+      const masteryPct =
+        subjTopics.length > 0
+          ? Math.round((subjTopics.filter((t) => t.isCompleted).length / subjTopics.length) * 100)
+          : 0;
+      const subjQuestions = periodQuestions.filter((q) => q.subjectId === subj.id);
+      const qTotal = subjQuestions.reduce((acc, q) => acc + q.totalQuestions, 0);
+      const qCorrect = subjQuestions.reduce((acc, q) => acc + q.correctCount, 0);
+      const accuracyPct = qTotal > 0 ? Math.round((qCorrect / qTotal) * 100) : 0;
+      const seconds = periodSessions
+        .filter((s) => s.subjectId === subj.id)
+        .reduce((acc, s) => acc + s.netDurationSeconds, 0);
+      const hoursScore = Math.round((seconds / maxSubjectSeconds) * 100);
+      return {
+        subjectName: subj.name,
+        masteryPct,
+        accuracyPct,
+        hoursScore,
+      };
+    });
+
+    // 6. Accuracy Evolution
+    const accuracyBuckets = new Map<string, { label: string; correct: number; total: number }>();
+    for (const q of [...periodQuestions].sort(
+      (a, b) => a.solvedAt.getTime() - b.solvedAt.getTime(),
+    )) {
+      const key = dayKey(q.solvedAt);
+      const current = accuracyBuckets.get(key) ?? {
+        label: q.solvedAt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+        correct: 0,
+        total: 0,
+      };
+      current.correct += q.correctCount;
+      current.total += q.totalQuestions;
+      accuracyBuckets.set(key, current);
+    }
+    const accuracyEvolution = Array.from(accuracyBuckets.entries()).map(([dateIso, val]) => ({
+      dateIso,
+      label: val.label,
+      accuracyPct: val.total > 0 ? Math.round((val.correct / val.total) * 100) : 0,
+      questionsCount: val.total,
+    }));
+
+    // 7. Planned vs Actual
+    const plannedCalendarMinutes = calendarEvents
+      .filter((e) => e.eventType === 'STUDY_SESSION' || e.eventType === 'REVIEW')
+      .reduce((acc, e) => acc + Math.max(0, Math.round((e.endsAt.getTime() - e.startsAt.getTime()) / 60000)), 0);
+    const fallbackPlanned = Math.round(dailyTargetHours * 60 * (period === '7d' ? 7 : period === '90d' ? 90 : 30));
+    const plannedMinutes = plannedCalendarMinutes > 0 ? plannedCalendarMinutes : fallbackPlanned;
+    const adherencePct =
+      plannedMinutes > 0 ? Math.min(200, Math.round((totalMinutes / plannedMinutes) * 100)) : 0;
+
+    // 8. Completed Goals History
+    const completedGoalsHistory = goals
+      .filter((g) => g.isCompleted || g.currentValue >= g.targetValue)
+      .slice(0, 8)
+      .map((g) => ({
+        id: g.id,
+        title: g.title,
+        targetLabel: `${g.targetValue} (${g.metricType})`,
+        completedAt: g.createdAt.toISOString(),
+      }));
+
+    // 9. Streaks & Productivity Indicators
+    const studiedDayKeys = new Set(
+      allSessions.filter((s) => s.netDurationSeconds >= 60).map((s) => dayKey(s.startedAt)),
+    );
+    let currentStreakDays = 0;
+    const cursor = new Date(now);
+    cursor.setHours(0, 0, 0, 0);
+    while (studiedDayKeys.has(dayKey(cursor))) {
+      currentStreakDays += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+
+    const sortedDays = Array.from(studiedDayKeys).sort();
+    let longestStreakDays = 0;
+    let run = 0;
+    let prevMs: number | null = null;
+    for (const key of sortedDays) {
+      const ms = new Date(`${key}T00:00:00Z`).getTime();
+      if (prevMs !== null && ms - prevMs === 86400000) {
+        run += 1;
+      } else {
+        run = 1;
+      }
+      if (run > longestStreakDays) longestStreakDays = run;
+      prevMs = ms;
+    }
+
+    const totalNetHours = Number((totalPeriodSeconds / 3600).toFixed(2));
+    const avgSessionMinutes =
+      periodSessions.length > 0 ? Math.round(totalMinutes / periodSessions.length) : 0;
+    const periodQuestionsCount = periodQuestions.reduce((acc, q) => acc + q.totalQuestions, 0);
+    const questionsPerHour =
+      totalNetHours > 0 ? Number((periodQuestionsCount / totalNetHours).toFixed(1)) : 0;
+    const resolvedMistakesRatePct =
+      mistakes.length > 0
+        ? Math.round((mistakes.filter((m) => m.isResolved).length / mistakes.length) * 100)
+        : 0;
+
+    // 10. Study Type Distribution
+    const studyTypeDistribution = (['THEORY', 'QUESTIONS', 'REVIEW', 'MOCK_EXAM'] as const).map(
+      (studyType) => {
+        const minutes = Math.round(
+          periodSessions
+            .filter((s) => s.studyType === studyType)
+            .reduce((acc, s) => acc + s.netDurationSeconds, 0) / 60,
+        );
+        return {
+          studyType,
+          label: STUDY_TYPE_LABELS[studyType] ?? studyType,
+          minutes,
+          percentage: totalMinutes > 0 ? Math.round((minutes / totalMinutes) * 100) : 0,
+        };
+      },
+    );
+
+    return {
+      period,
+      hoursEvolution,
+      hoursBySubject,
+      timeDistribution,
+      consistencyHeatmap,
+      subjectRadar,
+      accuracyEvolution,
+      plannedVsActual: {
+        plannedMinutes,
+        actualMinutes: totalMinutes,
+        adherencePct,
+        sessionsCount: periodSessions.length,
+        reviewsCompleted: reviews.filter((r) => r.status === 'COMPLETED').length,
+        reviewsPending: reviews.filter((r) => r.status === 'PENDING').length,
+      },
+      completedGoalsHistory,
+      productivityIndicators: {
+        avgSessionMinutes,
+        longestStreakDays,
+        currentStreakDays,
+        questionsPerHour,
+        resolvedMistakesRatePct,
+        totalNetHours,
+      },
+      studyTypeDistribution,
+    };
+  }
+}

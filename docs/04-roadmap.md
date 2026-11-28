@@ -33,21 +33,21 @@ Este roadmap organiza o desenvolvimento incremental do **Sinapse** em cinco fase
 
 ---
 
-## Fase 3 — Planejamento Inteligente
+## Fase 3 — Planejamento Inteligente *(Implementada)*
 
-- [ ] Calendário inteligente com **FullCalendar** (Mensal, Semanal, Diária, Agenda), drag-and-drop, redimensionamento, detecção de conflitos, eventos recorrentes e modais em Liquid Glass.
-- [ ] Planejador de Ciclo de Estudos ponderado com persistência do ponto de parada.
-- [ ] Sistema automatizado de Revisões Espaçadas (`24h`, `7d`, `15d`, `30d`, `60d` e intervalos customizados).
-- [ ] Comparativo Planejado × Realizado e preparação dos conectores OAuth para Google Calendar.
+- [x] Calendário inteligente com **FullCalendar** (Mensal, Semanal, Diária, Agenda), drag-and-drop, redimensionamento, detecção de conflitos, eventos recorrentes e modais em Liquid Glass.
+- [x] Planejador de Ciclo de Estudos ponderado com persistência do ponto de parada.
+- [x] Sistema automatizado de Revisões Espaçadas (`24h`, `7d`, `15d`, `30d`, `60d` e intervalos customizados).
+- [x] Comparativo Planejado × Realizado, reagendamento de atrasadas e contrato OAuth (`GoogleCalendarSyncPort`).
 
 ---
 
-## Fase 4 — Questões, Caderno de Erros e Analytics Avançado
+## Fase 4 — Questões, Caderno de Erros e Analytics Avançado *(Implementada)*
 
-- [ ] Registro completo de resolução de questões (múltipla escolha, certo/errado e critérios de penalização de banca).
-- [ ] Caderno de erros vinculado a disciplinas, assuntos e revisões.
-- [ ] Página exclusiva de Desempenho com todos os gráficos avançados (Área, Barras, Rosca, Heatmap estilo GitHub, Radar, Linha de acertos e metas cumpridas).
-- [ ] Exportação de relatórios e histórico do usuário (JSON/CSV).
+- [x] Registro completo de resolução de questões (múltipla escolha, certo/errado e critérios de penalização de banca).
+- [x] Caderno de erros vinculado a disciplinas, assuntos e baterias de questões.
+- [x] Página exclusiva de Desempenho com todos os gráficos avançados (Área, Barras, Rosca, Heatmap estilo GitHub, Radar, Linha de acertos e metas cumpridas).
+- [x] Exportação estruturada dos dados do usuário (`JSON` e `CSV`).
 
 ---
 

@@ -1,0 +1,35 @@
+/* Tema Sinapse para FullCalendar v7 (compatível com Tailwind CSS v4 + tema escuro/claro) */
+.sinapse-fc {
+  --fc-classic-background: transparent;
+  --fc-classic-foreground: var(--sinapse-text-primary);
+  --fc-classic-muted-foreground: var(--sinapse-text-secondary);
+  --fc-classic-faint-foreground: #71717a;
+  --fc-classic-border: var(--sinapse-border-subtle);
+  --fc-classic-strong-border: var(--sinapse-border-strong);
+  --fc-classic-primary: var(--sinapse-accent-primary);
+  --fc-classic-primary-foreground: #09090b;
+  --fc-classic-button: var(--sinapse-bg-surface);
+  --fc-classic-button-border: var(--sinapse-border-subtle);
+  --fc-classic-button-strong: rgba(184, 166, 255, 0.2);
+  --fc-classic-button-strong-border: rgba(184, 166, 255, 0.4);
+  --fc-classic-button-foreground: var(--sinapse-text-primary);
+  --fc-classic-today: rgba(184, 166, 255, 0.08);
+  --fc-classic-now: var(--sinapse-accent-primary);
+  --fc-classic-faint: rgba(255, 255, 255, 0.03);
+  --fc-classic-muted: rgba(255, 255, 255, 0.06);
+}
+
+.sinapse-fc .sinapse-event-conflict {
+  box-shadow: 0 0 0 2px #f87171 inset;
+}
+
+.sinapse-fc .sinapse-event-completed {
+  opacity: 0.58;
+  text-decoration: line-through;
+}
+
+[data-theme='light'] .sinapse-fc {
+  --fc-classic-today: rgba(109, 84, 232, 0.07);
+  --fc-classic-faint: rgba(24, 24, 27, 0.03);
+  --fc-classic-muted: rgba(24, 24, 27, 0.06);
+}

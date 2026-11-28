@@ -1,24 +1,30 @@
 import crypto from 'node:crypto';
-import type {
-  AuthUser,
-  CreateGoalInput,
-  CreateSubjectInput,
-  CreateTopicInput,
-  OnboardingPayload,
-  PauseInterval,
-  SessionStatus,
-  StudyTimerMode,
-  StudyType,
-  TopicItem,
-  UpdateGoalInput,
-  UpdateSubjectInput,
-  UpdateTopicInput,
+import {
+  DEFAULT_REVIEW_INTERVALS_DAYS,
+  type AuthUser,
+  type CreateGoalInput,
+  type CreateSubjectInput,
+  type CreateTopicInput,
+  type OnboardingPayload,
+  type PauseInterval,
+  type SessionStatus,
+  type StudyTimerMode,
+  type StudyType,
+  type TopicItem,
+  type UpdateGoalInput,
+  type UpdateSubjectInput,
+  type UpdateTopicInput,
 } from '@sinapse/shared';
 import type {
   AppRepositories,
+  StoredCalendarEventRecord,
   StoredExamRecord,
   StoredGoalRecord,
+  StoredMistakeNoteRecord,
+  StoredQuestionLogRecord,
   StoredRefreshTokenRecord,
+  StoredReviewDetailRecord,
+  StoredStudyCycleRecord,
   StoredStudySessionRecord,
   StoredSubjectRecord,
   StoredTopicRecord,
@@ -54,6 +60,11 @@ export function createInMemoryRepositories(): AppRepositories {
   const sessions = new Map<string, StoredStudySessionRecord>();
   const goals = new Map<string, StoredGoalRecord>();
   const exams = new Map<string, StoredExamRecord & { userId: string }>();
+  const calendarEvents = new Map<string, StoredCalendarEventRecord>();
+  const studyCycles = new Map<string, StoredStudyCycleRecord>();
+  const reviews = new Map<string, StoredReviewDetailRecord>();
+  const questionLogs = new Map<string, StoredQuestionLogRecord>();
+  const mistakeNotes = new Map<string, StoredMistakeNoteRecord>();
 
   const toTopicItem = (t: StoredTopicRecord): TopicItem => ({
     id: t.id,
@@ -555,11 +566,457 @@ export function createInMemoryRepositories(): AppRepositories {
           .sort((a, b) => a.targetDate.getTime() - b.targetDate.getTime());
         return list[0] ?? null;
       },
-      async listQuestionAggregates() {
-        return [];
+      async listQuestionAggregates(userId) {
+        return Array.from(questionLogs.values())
+          .filter((q) => q.userId === userId)
+          .map((q) => ({
+            subjectId: q.subjectId,
+            totalQuestions: q.totalQuestions,
+            correctCount: q.correctCount,
+            solvedAt: q.solvedAt,
+          }));
       },
-      async listPendingReviews() {
-        return [];
+      async listPendingReviews(userId, limit) {
+        return Array.from(reviews.values())
+          .filter((r) => r.userId === userId && r.status === 'PENDING')
+          .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime())
+          .slice(0, limit)
+          .map((r) => ({
+            id: r.id,
+            subjectName: r.subjectName,
+            subjectColor: r.subjectColor,
+            topicTitle: r.topicTitle ?? 'Revisão geral',
+            intervalDays: r.intervalDays,
+            dueAt: r.dueAt,
+            status: r.status,
+          }));
+      },
+    },
+
+    calendar: {
+      async listEvents(userId, filters) {
+        return Array.from(calendarEvents.values())
+          .filter((ev) => {
+            if (ev.userId !== userId) return false;
+            if (filters.eventType && ev.eventType !== filters.eventType) return false;
+            if (filters.from && ev.startsAt < filters.from) return false;
+            if (filters.to && ev.startsAt > filters.to) return false;
+            return true;
+          })
+          .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+      },
+      async findEventById(userId, eventId) {
+        const ev = calendarEvents.get(eventId);
+        return ev && ev.userId === userId ? ev : null;
+      },
+      async createEvent(userId, input) {
+        const subj = input.subjectId ? subjects.get(input.subjectId) : undefined;
+        const topic = input.topicId ? topics.get(input.topicId) : undefined;
+        const record: StoredCalendarEventRecord = {
+          id: `cal_${crypto.randomUUID()}`,
+          userId,
+          subjectId: input.subjectId ?? null,
+          subjectName: subj?.name ?? null,
+          subjectColor: subj?.color ?? null,
+          topicId: input.topicId ?? null,
+          topicTitle: topic?.title ?? null,
+          title: input.title.trim(),
+          description: input.description ?? null,
+          eventType: input.eventType,
+          startsAt: new Date(input.startsAt),
+          endsAt: new Date(input.endsAt),
+          isAllDay: input.isAllDay,
+          rrule: input.rrule ?? null,
+          reminderMinutes: input.reminderMinutes ?? null,
+          isCompleted: false,
+          externalProvider: null,
+          externalEventId: null,
+          externalEtag: null,
+        };
+        calendarEvents.set(record.id, record);
+        return record;
+      },
+      async updateEvent(userId, eventId, input) {
+        const existing = calendarEvents.get(eventId);
+        if (!existing || existing.userId !== userId) return null;
+        const subj =
+          input.subjectId !== undefined
+            ? input.subjectId
+              ? subjects.get(input.subjectId)
+              : undefined
+            : existing.subjectId
+              ? subjects.get(existing.subjectId)
+              : undefined;
+        const topic =
+          input.topicId !== undefined
+            ? input.topicId
+              ? topics.get(input.topicId)
+              : undefined
+            : existing.topicId
+              ? topics.get(existing.topicId)
+              : undefined;
+        const updated: StoredCalendarEventRecord = {
+          ...existing,
+          subjectId: input.subjectId !== undefined ? input.subjectId : existing.subjectId,
+          subjectName: subj?.name ?? null,
+          subjectColor: subj?.color ?? null,
+          topicId: input.topicId !== undefined ? input.topicId : existing.topicId,
+          topicTitle: topic?.title ?? null,
+          title: input.title !== undefined ? input.title.trim() : existing.title,
+          description: input.description !== undefined ? input.description : existing.description,
+          eventType: input.eventType ?? existing.eventType,
+          startsAt: input.startsAt ? new Date(input.startsAt) : existing.startsAt,
+          endsAt: input.endsAt ? new Date(input.endsAt) : existing.endsAt,
+          isAllDay: input.isAllDay ?? existing.isAllDay,
+          rrule: input.rrule !== undefined ? input.rrule : existing.rrule,
+          reminderMinutes:
+            input.reminderMinutes !== undefined ? input.reminderMinutes : existing.reminderMinutes,
+          isCompleted: input.isCompleted ?? existing.isCompleted,
+        };
+        calendarEvents.set(eventId, updated);
+        return updated;
+      },
+      async deleteEvent(userId, eventId) {
+        const existing = calendarEvents.get(eventId);
+        if (!existing || existing.userId !== userId) return false;
+        calendarEvents.delete(eventId);
+        return true;
+      },
+    },
+
+    cycles: {
+      async listCycles(userId) {
+        return Array.from(studyCycles.values())
+          .filter((c) => c.userId === userId)
+          .sort((a, b) => Number(b.isActive) - Number(a.isActive) || b.updatedAt.getTime() - a.updatedAt.getTime());
+      },
+      async findCycleById(userId, cycleId) {
+        const c = studyCycles.get(cycleId);
+        return c && c.userId === userId ? c : null;
+      },
+      async createCycle(userId, input) {
+        for (const existing of studyCycles.values()) {
+          if (existing.userId === userId && existing.isActive) {
+            studyCycles.set(existing.id, { ...existing, isActive: false });
+          }
+        }
+        const cycleId = `cyc_${crypto.randomUUID()}`;
+        const now = new Date();
+        const record: StoredStudyCycleRecord = {
+          id: cycleId,
+          userId,
+          name: input.name.trim(),
+          isActive: true,
+          weeklyHoursTarget: input.weeklyHoursTarget,
+          currentItemIndex: 0,
+          createdAt: now,
+          updatedAt: now,
+          items: input.items.map((item, idx) => {
+            const subj = subjects.get(item.subjectId);
+            return {
+              id: `cyci_${crypto.randomUUID()}`,
+              cycleId,
+              subjectId: item.subjectId,
+              subjectName: subj?.name ?? 'Disciplina',
+              subjectColor: subj?.color ?? '#B8A6FF',
+              orderIndex: idx,
+              plannedMinutes: input.computedMinutes[idx] ?? item.plannedMinutes ?? 60,
+              completedCycles: 0,
+              weight: item.weight,
+              priority: item.priority,
+            };
+          }),
+        };
+        studyCycles.set(cycleId, record);
+        return record;
+      },
+      async updateCycle(userId, cycleId, input) {
+        const existing = studyCycles.get(cycleId);
+        if (!existing || existing.userId !== userId) return null;
+        if (input.isActive === true) {
+          for (const other of studyCycles.values()) {
+            if (other.userId === userId && other.id !== cycleId && other.isActive) {
+              studyCycles.set(other.id, { ...other, isActive: false });
+            }
+          }
+        }
+        const items = input.items
+          ? input.items.map((item, idx) => {
+              const subj = subjects.get(item.subjectId);
+              return {
+                id: `cyci_${crypto.randomUUID()}`,
+                cycleId,
+                subjectId: item.subjectId,
+                subjectName: subj?.name ?? 'Disciplina',
+                subjectColor: subj?.color ?? '#B8A6FF',
+                orderIndex: idx,
+                plannedMinutes: input.computedMinutes?.[idx] ?? item.plannedMinutes ?? 60,
+                completedCycles: 0,
+                weight: item.weight,
+                priority: item.priority,
+              };
+            })
+          : existing.items;
+        const updated: StoredStudyCycleRecord = {
+          ...existing,
+          name: input.name !== undefined ? input.name.trim() : existing.name,
+          isActive: input.isActive ?? existing.isActive,
+          weeklyHoursTarget: input.weeklyHoursTarget ?? existing.weeklyHoursTarget,
+          currentItemIndex: input.currentItemIndex ?? existing.currentItemIndex,
+          items,
+          updatedAt: new Date(),
+        };
+        studyCycles.set(cycleId, updated);
+        return updated;
+      },
+      async advanceCycle(userId, cycleId, targetIndex) {
+        const existing = studyCycles.get(cycleId);
+        if (!existing || existing.userId !== userId || existing.items.length === 0) return null;
+        const nextIndex =
+          targetIndex !== undefined
+            ? Math.max(0, Math.min(existing.items.length - 1, targetIndex))
+            : (existing.currentItemIndex + 1) % existing.items.length;
+        const items = existing.items.map((item, idx) =>
+          targetIndex === undefined && idx === existing.currentItemIndex % existing.items.length
+            ? { ...item, completedCycles: item.completedCycles + 1 }
+            : item,
+        );
+        const updated: StoredStudyCycleRecord = {
+          ...existing,
+          currentItemIndex: nextIndex,
+          items,
+          updatedAt: new Date(),
+        };
+        studyCycles.set(cycleId, updated);
+        return updated;
+      },
+      async deleteCycle(userId, cycleId) {
+        const existing = studyCycles.get(cycleId);
+        if (!existing || existing.userId !== userId) return false;
+        studyCycles.delete(cycleId);
+        return true;
+      },
+    },
+
+    reviews: {
+      async listReviews(userId, filters) {
+        return Array.from(reviews.values())
+          .filter((r) => {
+            if (r.userId !== userId) return false;
+            if (filters.status && r.status !== filters.status) return false;
+            if (filters.subjectId && r.subjectId !== filters.subjectId) return false;
+            return true;
+          })
+          .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime());
+      },
+      async findReviewById(userId, reviewId) {
+        const r = reviews.get(reviewId);
+        return r && r.userId === userId ? r : null;
+      },
+      async listPendingByTopic(userId, topicId) {
+        return Array.from(reviews.values()).filter(
+          (r) => r.userId === userId && r.topicId === topicId && r.status === 'PENDING',
+        );
+      },
+      async createReview(userId, input) {
+        const subj = subjects.get(input.subjectId);
+        const topic = input.topicId ? topics.get(input.topicId) : undefined;
+        const dueAt = input.dueAt
+          ? new Date(input.dueAt)
+          : new Date(Date.now() + input.intervalDays * 24 * 60 * 60 * 1000);
+        const record: StoredReviewDetailRecord = {
+          id: `rev_${crypto.randomUUID()}`,
+          userId,
+          subjectId: input.subjectId,
+          subjectName: subj?.name ?? 'Disciplina',
+          subjectColor: subj?.color ?? '#B8A6FF',
+          topicId: input.topicId ?? null,
+          topicTitle: topic?.title ?? null,
+          intervalDays: input.intervalDays,
+          dueAt,
+          completedAt: null,
+          status: 'PENDING',
+          difficulty: null,
+          notes: input.notes ?? null,
+        };
+        reviews.set(record.id, record);
+        return record;
+      },
+      async createManyReviews(userId, items) {
+        const created: StoredReviewDetailRecord[] = [];
+        for (const item of items) {
+          const rec = await this.createReview(userId, item);
+          created.push(rec);
+        }
+        return created;
+      },
+      async completeReview(userId, reviewId, input) {
+        const existing = reviews.get(reviewId);
+        if (!existing || existing.userId !== userId) return null;
+        const updated: StoredReviewDetailRecord = {
+          ...existing,
+          status: 'COMPLETED',
+          completedAt: new Date(),
+          difficulty: input.difficulty,
+          notes: input.notes !== undefined ? input.notes : existing.notes,
+        };
+        reviews.set(reviewId, updated);
+        return updated;
+      },
+      async skipReview(userId, reviewId) {
+        const existing = reviews.get(reviewId);
+        if (!existing || existing.userId !== userId) return null;
+        const updated: StoredReviewDetailRecord = { ...existing, status: 'SKIPPED' };
+        reviews.set(reviewId, updated);
+        return updated;
+      },
+      async rescheduleReview(userId, reviewId, dueAt) {
+        const existing = reviews.get(reviewId);
+        if (!existing || existing.userId !== userId) return null;
+        const updated: StoredReviewDetailRecord = {
+          ...existing,
+          dueAt,
+          status: 'PENDING',
+          completedAt: null,
+        };
+        reviews.set(reviewId, updated);
+        return updated;
+      },
+      async deleteReview(userId, reviewId) {
+        const existing = reviews.get(reviewId);
+        if (!existing || existing.userId !== userId) return false;
+        reviews.delete(reviewId);
+        return true;
+      },
+      async getReviewIntervals(userId) {
+        return users.get(userId)?.preferences.reviewIntervalsDays ?? [...DEFAULT_REVIEW_INTERVALS_DAYS];
+      },
+      async updateReviewIntervals(userId, intervalsDays) {
+        const sorted = Array.from(new Set(intervalsDays)).sort((a, b) => a - b);
+        const user = users.get(userId);
+        if (user) {
+          user.preferences.reviewIntervalsDays = sorted;
+        }
+        return sorted;
+      },
+    },
+
+    questions: {
+      async listQuestionLogs(userId, filters) {
+        return Array.from(questionLogs.values())
+          .filter((q) => {
+            if (q.userId !== userId) return false;
+            if (filters?.subjectId && q.subjectId !== filters.subjectId) return false;
+            if (
+              filters?.examBoard &&
+              (q.examBoard ?? '').toLowerCase() !== filters.examBoard.toLowerCase()
+            ) {
+              return false;
+            }
+            return true;
+          })
+          .sort((a, b) => b.solvedAt.getTime() - a.solvedAt.getTime());
+      },
+      async findQuestionLogById(userId, logId) {
+        const q = questionLogs.get(logId);
+        return q && q.userId === userId ? q : null;
+      },
+      async createQuestionLog(userId, input) {
+        const subj = subjects.get(input.subjectId);
+        const topic = input.topicId ? topics.get(input.topicId) : undefined;
+        const record: StoredQuestionLogRecord = {
+          id: `qlog_${crypto.randomUUID()}`,
+          userId,
+          subjectId: input.subjectId,
+          subjectName: subj?.name ?? 'Disciplina',
+          subjectColor: subj?.color ?? '#B8A6FF',
+          topicId: input.topicId ?? null,
+          topicTitle: topic?.title ?? null,
+          examBoard: input.examBoard?.trim() || null,
+          format: input.format,
+          totalQuestions: input.totalQuestions,
+          correctCount: input.correctCount,
+          wrongCount: input.wrongCount,
+          blankCount: input.blankCount,
+          penaltyPerWrong: input.penaltyPerWrong,
+          netScore: input.netScore,
+          durationSeconds: Math.max(0, input.durationMinutes * 60),
+          solvedAt: input.solvedAt ? new Date(input.solvedAt) : new Date(),
+          notes: input.notes ?? null,
+        };
+        questionLogs.set(record.id, record);
+        return record;
+      },
+      async deleteQuestionLog(userId, logId) {
+        const q = questionLogs.get(logId);
+        if (!q || q.userId !== userId) return false;
+        questionLogs.delete(logId);
+        return true;
+      },
+    },
+
+    mistakes: {
+      async listMistakeNotes(userId, filters) {
+        return Array.from(mistakeNotes.values())
+          .filter((m) => {
+            if (m.userId !== userId) return false;
+            if (filters?.subjectId && m.subjectId !== filters.subjectId) return false;
+            if (filters?.isResolved !== undefined && m.isResolved !== filters.isResolved) return false;
+            return true;
+          })
+          .sort((a, b) => Number(a.isResolved) - Number(b.isResolved) || b.updatedAt.getTime() - a.updatedAt.getTime());
+      },
+      async findMistakeNoteById(userId, noteId) {
+        const m = mistakeNotes.get(noteId);
+        return m && m.userId === userId ? m : null;
+      },
+      async createMistakeNote(userId, input) {
+        const subj = subjects.get(input.subjectId);
+        const topic = input.topicId ? topics.get(input.topicId) : undefined;
+        const now = new Date();
+        const record: StoredMistakeNoteRecord = {
+          id: `mst_${crypto.randomUUID()}`,
+          userId,
+          subjectId: input.subjectId,
+          subjectName: subj?.name ?? 'Disciplina',
+          subjectColor: subj?.color ?? '#B8A6FF',
+          topicId: input.topicId ?? null,
+          topicTitle: topic?.title ?? null,
+          questionLogId: input.questionLogId ?? null,
+          title: input.title.trim(),
+          errorReason: input.errorReason.trim(),
+          correction: input.correction.trim(),
+          isResolved: false,
+          resolvedAt: null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        mistakeNotes.set(record.id, record);
+        return record;
+      },
+      async updateMistakeNote(userId, noteId, input) {
+        const existing = mistakeNotes.get(noteId);
+        if (!existing || existing.userId !== userId) return null;
+        let resolvedAt = existing.resolvedAt;
+        if (input.isResolved === true && !existing.isResolved) resolvedAt = new Date();
+        else if (input.isResolved === false) resolvedAt = null;
+        const updated: StoredMistakeNoteRecord = {
+          ...existing,
+          title: input.title !== undefined ? input.title.trim() : existing.title,
+          errorReason: input.errorReason !== undefined ? input.errorReason.trim() : existing.errorReason,
+          correction: input.correction !== undefined ? input.correction.trim() : existing.correction,
+          isResolved: input.isResolved ?? existing.isResolved,
+          resolvedAt,
+          updatedAt: new Date(),
+        };
+        mistakeNotes.set(noteId, updated);
+        return updated;
+      },
+      async deleteMistakeNote(userId, noteId) {
+        const existing = mistakeNotes.get(noteId);
+        if (!existing || existing.userId !== userId) return false;
+        mistakeNotes.delete(noteId);
+        return true;
       },
     },
   };

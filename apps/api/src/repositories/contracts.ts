@@ -1,16 +1,27 @@
 import type {
   AuthUser,
+  CalendarEventType,
+  CreateCalendarEventInput,
   CreateGoalInput,
+  CreateMistakeNoteInput,
+  CreateQuestionLogInput,
+  CreateReviewInput,
+  CreateStudyCycleInput,
   CreateSubjectInput,
   CreateTopicInput,
   GoalItem,
   OnboardingPayload,
   PauseInterval,
+  QuestionFormat,
+  ReviewStatus,
   StudyTimerMode,
   StudyType,
   SessionStatus,
   TopicItem,
+  UpdateCalendarEventInput,
   UpdateGoalInput,
+  UpdateMistakeNoteInput,
+  UpdateStudyCycleInput,
   UpdateSubjectInput,
   UpdateTopicInput,
 } from '@sinapse/shared';
@@ -122,6 +133,108 @@ export interface StoredExamRecord {
   title: string;
   institution: string | null;
   targetDate: Date;
+}
+
+export interface StoredCalendarEventRecord {
+  id: string;
+  userId: string;
+  subjectId: string | null;
+  subjectName: string | null;
+  subjectColor: string | null;
+  topicId: string | null;
+  topicTitle: string | null;
+  title: string;
+  description: string | null;
+  eventType: CalendarEventType;
+  startsAt: Date;
+  endsAt: Date;
+  isAllDay: boolean;
+  rrule: string | null;
+  reminderMinutes: number | null;
+  isCompleted: boolean;
+  externalProvider: string | null;
+  externalEventId: string | null;
+  externalEtag: string | null;
+}
+
+export interface StoredStudyCycleItemRecord {
+  id: string;
+  cycleId: string;
+  subjectId: string;
+  subjectName: string;
+  subjectColor: string;
+  orderIndex: number;
+  plannedMinutes: number;
+  completedCycles: number;
+  weight: number;
+  priority: number;
+}
+
+export interface StoredStudyCycleRecord {
+  id: string;
+  userId: string;
+  name: string;
+  isActive: boolean;
+  weeklyHoursTarget: number;
+  currentItemIndex: number;
+  items: StoredStudyCycleItemRecord[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface StoredReviewDetailRecord {
+  id: string;
+  userId: string;
+  subjectId: string;
+  subjectName: string;
+  subjectColor: string;
+  topicId: string | null;
+  topicTitle: string | null;
+  intervalDays: number;
+  dueAt: Date;
+  completedAt: Date | null;
+  status: ReviewStatus;
+  difficulty: number | null;
+  notes: string | null;
+}
+
+export interface StoredQuestionLogRecord {
+  id: string;
+  userId: string;
+  subjectId: string;
+  subjectName: string;
+  subjectColor: string;
+  topicId: string | null;
+  topicTitle: string | null;
+  examBoard: string | null;
+  format: QuestionFormat;
+  totalQuestions: number;
+  correctCount: number;
+  wrongCount: number;
+  blankCount: number;
+  penaltyPerWrong: number;
+  netScore: number;
+  durationSeconds: number;
+  solvedAt: Date;
+  notes: string | null;
+}
+
+export interface StoredMistakeNoteRecord {
+  id: string;
+  userId: string;
+  subjectId: string;
+  subjectName: string;
+  subjectColor: string;
+  topicId: string | null;
+  topicTitle: string | null;
+  questionLogId: string | null;
+  title: string;
+  errorReason: string;
+  correction: string;
+  isResolved: boolean;
+  resolvedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface AuthRepository {
@@ -250,6 +363,103 @@ export interface DashboardRepository {
   listPendingReviews(userId: string, limit: number): Promise<StoredReviewRecord[]>;
 }
 
+export interface CalendarRepository {
+  listEvents(
+    userId: string,
+    filters: { from?: Date; to?: Date; eventType?: CalendarEventType },
+  ): Promise<StoredCalendarEventRecord[]>;
+  findEventById(userId: string, eventId: string): Promise<StoredCalendarEventRecord | null>;
+  createEvent(
+    userId: string,
+    input: CreateCalendarEventInput,
+  ): Promise<StoredCalendarEventRecord>;
+  updateEvent(
+    userId: string,
+    eventId: string,
+    input: UpdateCalendarEventInput,
+  ): Promise<StoredCalendarEventRecord | null>;
+  deleteEvent(userId: string, eventId: string): Promise<boolean>;
+}
+
+export interface StudyCycleRepository {
+  listCycles(userId: string): Promise<StoredStudyCycleRecord[]>;
+  findCycleById(userId: string, cycleId: string): Promise<StoredStudyCycleRecord | null>;
+  createCycle(
+    userId: string,
+    input: CreateStudyCycleInput & { computedMinutes: number[] },
+  ): Promise<StoredStudyCycleRecord>;
+  updateCycle(
+    userId: string,
+    cycleId: string,
+    input: UpdateStudyCycleInput & { computedMinutes?: number[] },
+  ): Promise<StoredStudyCycleRecord | null>;
+  advanceCycle(
+    userId: string,
+    cycleId: string,
+    targetIndex?: number,
+  ): Promise<StoredStudyCycleRecord | null>;
+  deleteCycle(userId: string, cycleId: string): Promise<boolean>;
+}
+
+export interface ReviewRepository {
+  listReviews(
+    userId: string,
+    filters: { status?: ReviewStatus; subjectId?: string },
+  ): Promise<StoredReviewDetailRecord[]>;
+  findReviewById(userId: string, reviewId: string): Promise<StoredReviewDetailRecord | null>;
+  listPendingByTopic(userId: string, topicId: string): Promise<StoredReviewDetailRecord[]>;
+  createReview(userId: string, input: CreateReviewInput): Promise<StoredReviewDetailRecord>;
+  createManyReviews(
+    userId: string,
+    items: CreateReviewInput[],
+  ): Promise<StoredReviewDetailRecord[]>;
+  completeReview(
+    userId: string,
+    reviewId: string,
+    input: { difficulty: number; notes?: string | null },
+  ): Promise<StoredReviewDetailRecord | null>;
+  skipReview(userId: string, reviewId: string): Promise<StoredReviewDetailRecord | null>;
+  rescheduleReview(
+    userId: string,
+    reviewId: string,
+    dueAt: Date,
+  ): Promise<StoredReviewDetailRecord | null>;
+  deleteReview(userId: string, reviewId: string): Promise<boolean>;
+  getReviewIntervals(userId: string): Promise<number[]>;
+  updateReviewIntervals(userId: string, intervalsDays: number[]): Promise<number[]>;
+}
+
+export interface QuestionRepository {
+  listQuestionLogs(
+    userId: string,
+    filters?: { subjectId?: string; examBoard?: string },
+  ): Promise<StoredQuestionLogRecord[]>;
+  findQuestionLogById(userId: string, logId: string): Promise<StoredQuestionLogRecord | null>;
+  createQuestionLog(
+    userId: string,
+    input: CreateQuestionLogInput & { netScore: number },
+  ): Promise<StoredQuestionLogRecord>;
+  deleteQuestionLog(userId: string, logId: string): Promise<boolean>;
+}
+
+export interface MistakeRepository {
+  listMistakeNotes(
+    userId: string,
+    filters?: { subjectId?: string; isResolved?: boolean },
+  ): Promise<StoredMistakeNoteRecord[]>;
+  findMistakeNoteById(userId: string, noteId: string): Promise<StoredMistakeNoteRecord | null>;
+  createMistakeNote(
+    userId: string,
+    input: CreateMistakeNoteInput,
+  ): Promise<StoredMistakeNoteRecord>;
+  updateMistakeNote(
+    userId: string,
+    noteId: string,
+    input: UpdateMistakeNoteInput,
+  ): Promise<StoredMistakeNoteRecord | null>;
+  deleteMistakeNote(userId: string, noteId: string): Promise<boolean>;
+}
+
 export interface AppRepositories {
   auth: AuthRepository;
   subjects: SubjectRepository;
@@ -257,4 +467,9 @@ export interface AppRepositories {
   goals: GoalRepository;
   onboarding: OnboardingRepository;
   dashboard: DashboardRepository;
+  calendar: CalendarRepository;
+  cycles: StudyCycleRepository;
+  reviews: ReviewRepository;
+  questions: QuestionRepository;
+  mistakes: MistakeRepository;
 }

@@ -19,6 +19,8 @@ export default defineConfig({
           charts: ['recharts'],
           gsap: ['gsap'],
           icons: ['lucide-react'],
+          calendar: ['@fullcalendar/react'],
+          query: ['@tanstack/react-query'],
         },
       },
     },

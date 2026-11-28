@@ -11,6 +11,7 @@ import {
 import { AppError } from '../domain/errors.js';
 import type {
   DashboardRepository,
+  ReviewRepository,
   StudySessionRepository,
   SubjectRepository,
 } from '../repositories/contracts.js';
@@ -20,6 +21,7 @@ export class SubjectService {
     private readonly subjectRepo: SubjectRepository,
     private readonly sessionRepo: StudySessionRepository,
     private readonly dashboardRepo: DashboardRepository,
+    private readonly reviewRepo?: ReviewRepository,
   ) {}
 
   async listSubjects(userId: string): Promise<SubjectSummary[]> {
@@ -158,10 +160,30 @@ export class SubjectService {
     topicId: string,
     input: UpdateTopicInput,
   ): Promise<TopicItem> {
+    const previous = await this.subjectRepo.findTopicById(userId, topicId);
     const updated = await this.subjectRepo.updateTopic(userId, topicId, input);
     if (!updated) {
       throw new AppError('Assunto não encontrado.', 404, 'TOPIC_NOT_FOUND');
     }
+
+    if (this.reviewRepo && input.isCompleted === true && previous && !previous.isCompleted) {
+      const existingPending = await this.reviewRepo.listPendingByTopic(userId, updated.id);
+      if (existingPending.length === 0) {
+        const intervals = await this.reviewRepo.getReviewIntervals(userId);
+        const nowMs = Date.now();
+        await this.reviewRepo.createManyReviews(
+          userId,
+          intervals.map((days) => ({
+            subjectId: updated.subjectId,
+            topicId: updated.id,
+            intervalDays: days,
+            dueAt: new Date(nowMs + days * 24 * 60 * 60 * 1000).toISOString(),
+            notes: `Revisão automática (${days}d) gerada ao concluir "${updated.title}".`,
+          })),
+        );
+      }
+    }
+
     return updated;
   }
 
