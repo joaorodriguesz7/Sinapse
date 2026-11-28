@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Builds
+dist/
+build/
+*.tsbuildinfo
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs & OS
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+
+# Coverage & Tests
+coverage/
+playwright-report/
+test-results/
+
+# Prisma
+apps/api/prisma/dev.db

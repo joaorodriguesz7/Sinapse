@@ -1,0 +1,39 @@
+{
+  "name": "sinapse-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sinapse — Personal Study Workspace Monorepo",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "concurrently --names \"API,WEB\" --prefix-colors \"magenta,cyan\" \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:web": "npm run dev -w @sinapse/web",
+    "dev:api": "npm run dev -w @sinapse/api",
+    "build": "npm run build -w @sinapse/shared && npm run build -w @sinapse/api && npm run build -w @sinapse/web",
+    "typecheck": "npm run typecheck -w @sinapse/shared && npm run typecheck -w @sinapse/api && npm run typecheck -w @sinapse/web",
+    "lint": "eslint .",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,css,json}\" \"packages/**/*.{ts,tsx,css,json}\" \"docs/**/*.md\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,css,json}\" \"packages/**/*.{ts,tsx,css,json}\"",
+    "test": "npm run test -w @sinapse/api && npm run test -w @sinapse/web",
+    "db:validate": "npm run db:validate -w @sinapse/api",
+    "db:generate": "npm run db:generate -w @sinapse/api",
+    "db:migrate": "npm run db:migrate -w @sinapse/api",
+    "db:studio": "npm run db:studio -w @sinapse/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.25.0",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.25.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.0.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.31.0"
+  }
+}

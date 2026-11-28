@@ -1,0 +1,344 @@
+import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Pause, Play, Square, X, CheckCircle2 } from 'lucide-react';
+import {
+  computeNetStudySeconds,
+  formatNetDuration,
+  type ActiveTimerState,
+  type StudyTimerMode,
+  type StudyType,
+} from '@sinapse/shared';
+import { Badge, LiquidGlassSurface, MagneticButton } from '@sinapse/ui';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
+
+const STUDY_TYPE_OPTIONS: Array<{ value: StudyType; label: string }> = [
+  { value: 'THEORY', label: 'Teoria' },
+  { value: 'QUESTIONS', label: 'Questões' },
+  { value: 'REVIEW', label: 'Revisão' },
+  { value: 'MOCK_EXAM', label: 'Simulado' },
+];
+
+const DEFAULT_SUBJECTS = [
+  { id: 'subj-const', name: 'Direito Constitucional', color: '#B8A6FF' },
+  { id: 'subj-adm', name: 'Direito Administrativo', color: '#7DD3FC' },
+  { id: 'subj-port', name: 'Língua Portuguesa', color: '#86EFAC' },
+  { id: 'subj-rlm', name: 'Raciocínio Lógico', color: '#FCD34D' },
+];
+
+/**
+ * Modal Liquid Glass de Início Rápido de Sessão com cronômetro baseado em timestamps reais
+ * e registro de pausas (nunca contabiliza períodos pausados e sobrevive a reloads).
+ */
+export function QuickSessionModal() {
+  const {
+    isQuickSessionOpen,
+    closeQuickSession,
+    prefillSubjectId,
+    profile,
+    activeTimer,
+    setActiveTimer,
+    addRecordedDemoSession,
+  } = useWorkspace();
+
+  const subjects = useMemo(() => {
+    if (profile?.payload.subjects.length) {
+      return profile.payload.subjects.map((s) => ({ id: s.id, name: s.name, color: s.color }));
+    }
+    return DEFAULT_SUBJECTS;
+  }, [profile]);
+
+  const [selectedSubjectId, setSelectedSubjectId] = useState(
+    () => prefillSubjectId ?? subjects[0]?.id ?? 'subj-const',
+  );
+  const [topicTitle, setTopicTitle] = useState('');
+  const [studyType, setStudyType] = useState<StudyType>('THEORY');
+  const [mode, setMode] = useState<StudyTimerMode>(
+    () => profile?.payload.routine.timerMode ?? 'POMODORO',
+  );
+  const [notes, setNotes] = useState('');
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  useEffect(() => {
+    if (prefillSubjectId) {
+      setSelectedSubjectId(prefillSubjectId);
+    }
+  }, [prefillSubjectId]);
+
+  useEffect(() => {
+    if (!activeTimer) return;
+    const interval = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 500);
+    return () => window.clearInterval(interval);
+  }, [activeTimer]);
+
+  const netSeconds = activeTimer
+    ? computeNetStudySeconds(
+        activeTimer.startedAtMs,
+        nowMs,
+        activeTimer.pauses,
+        activeTimer.activePauseStartedAtMs,
+      )
+    : 0;
+
+  const isPaused = Boolean(activeTimer?.activePauseStartedAtMs);
+
+  const handleStart = () => {
+    const subj = subjects.find((s) => s.id === selectedSubjectId) ?? subjects[0]!;
+    const now = Date.now();
+    const nextTimer: ActiveTimerState = {
+      sessionId: `sess-${now}`,
+      subjectId: subj.id,
+      subjectName: subj.name,
+      subjectColor: subj.color,
+      topicTitle: topicTitle.trim(),
+      studyType,
+      mode,
+      pomodoroFocusMinutes: profile?.payload.routine.pomodoroFocusMinutes ?? 50,
+      startedAtMs: now,
+      pauses: [],
+      activePauseStartedAtMs: null,
+      notes: notes.trim(),
+    };
+    setNowMs(now);
+    setActiveTimer(nextTimer);
+    setSavedNotice(false);
+  };
+
+  const handlePauseToggle = () => {
+    if (!activeTimer) return;
+    const now = Date.now();
+    if (activeTimer.activePauseStartedAtMs === null) {
+      setActiveTimer({
+        ...activeTimer,
+        activePauseStartedAtMs: now,
+      });
+    } else {
+      setActiveTimer({
+        ...activeTimer,
+        pauses: [
+          ...activeTimer.pauses,
+          { pausedAtMs: activeTimer.activePauseStartedAtMs, resumedAtMs: now },
+        ],
+        activePauseStartedAtMs: null,
+      });
+    }
+    setNowMs(now);
+  };
+
+  const handleFinish = () => {
+    if (!activeTimer) return;
+    const now = Date.now();
+    const finalSeconds = computeNetStudySeconds(
+      activeTimer.startedAtMs,
+      now,
+      activeTimer.pauses,
+      activeTimer.activePauseStartedAtMs,
+    );
+
+    addRecordedDemoSession({
+      id: activeTimer.sessionId,
+      subjectId: activeTimer.subjectId,
+      subjectName: activeTimer.subjectName,
+      subjectColor: activeTimer.subjectColor,
+      topicTitle: activeTimer.topicTitle || 'Sessão livre de foco',
+      studyType: activeTimer.studyType,
+      netSeconds: Math.max(1, finalSeconds),
+      finishedAtIso: new Date(now).toISOString(),
+      notes: notes || activeTimer.notes,
+    });
+
+    setActiveTimer(null);
+    setSavedNotice(true);
+    setNotes('');
+    setTopicTitle('');
+  };
+
+  return (
+    <AnimatePresence>
+      {isQuickSessionOpen ? (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 px-4 backdrop-blur-sm"
+          onClick={closeQuickSession}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Cronômetro de sessão de estudos"
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.97 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="w-full max-w-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <LiquidGlassSurface variant="modal" className="p-6">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <Badge tone="accent" className="mb-2">
+                    Horas líquidas por timestamp
+                  </Badge>
+                  <h2 className="text-xl font-semibold tracking-tight text-[var(--sinapse-text-primary)]">
+                    {activeTimer ? activeTimer.subjectName : 'Iniciar sessão de estudos'}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[var(--sinapse-text-secondary)]">
+                    Pausas não entram nas horas líquidas. Sessão preservada ao atualizar a página.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeQuickSession}
+                  aria-label="Fechar modal"
+                  className="rounded-full p-1.5 text-[var(--sinapse-text-secondary)] hover:bg-[var(--sinapse-accent-soft)] hover:text-[var(--sinapse-text-primary)]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {savedNotice ? (
+                <div className="mt-5 flex items-center gap-3 rounded-2xl border border-[var(--sinapse-success)]/30 bg-[var(--sinapse-success-soft)] px-4 py-3 text-sm text-[var(--sinapse-success)]">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>Sessão concluída e somada ao seu tempo líquido local de demonstração.</span>
+                </div>
+              ) : null}
+
+              {activeTimer ? (
+                <div className="mt-6 space-y-5">
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)]/75 py-8">
+                    <span className="text-[11px] uppercase tracking-[0.18em] text-[var(--sinapse-text-secondary)]">
+                      {isPaused ? 'Sessão pausada' : `${activeTimer.mode === 'POMODORO' ? 'Pomodoro ativo' : 'Cronômetro líquido'}`}
+                    </span>
+                    <div className="mt-2 font-mono text-5xl font-semibold tracking-tight tabular-nums text-[var(--sinapse-text-primary)]">
+                      {formatNetDuration(netSeconds)}
+                    </div>
+                    <span className="mt-2 text-xs text-[var(--sinapse-text-secondary)]">
+                      {activeTimer.topicTitle || 'Bloco focado'} · Pausas registradas: {activeTimer.pauses.length}
+                    </span>
+                  </div>
+
+                  <textarea
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Anotações rápidas sobre o bloco de estudo..."
+                    rows={2}
+                    className="w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)]/70 px-3.5 py-2.5 text-sm text-[var(--sinapse-text-primary)] placeholder:text-[var(--sinapse-text-muted)] focus:border-[var(--sinapse-accent)] focus:outline-none"
+                  />
+
+                  <div className="flex items-center justify-end gap-3">
+                    <MagneticButton variant="subtle" onClick={handlePauseToggle}>
+                      {isPaused ? (
+                        <>
+                          <Play className="h-4 w-4" />
+                          Retomar
+                        </>
+                      ) : (
+                        <>
+                          <Pause className="h-4 w-4" />
+                          Pausar
+                        </>
+                      )}
+                    </MagneticButton>
+                    <MagneticButton variant="primary" onClick={handleFinish}>
+                      <Square className="h-3.5 w-3.5 fill-current" />
+                      Finalizar sessão
+                    </MagneticButton>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-5 space-y-4">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-[var(--sinapse-text-secondary)]">
+                      Disciplina
+                    </label>
+                    <select
+                      value={selectedSubjectId}
+                      onChange={(e) => setSelectedSubjectId(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3.5 py-2.5 text-sm text-[var(--sinapse-text-primary)] focus:border-[var(--sinapse-accent)] focus:outline-none"
+                    >
+                      {subjects.map((subj) => (
+                        <option key={subj.id} value={subj.id}>
+                          {subj.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-[var(--sinapse-text-secondary)]">
+                      Assunto / Tópico (opcional)
+                    </label>
+                    <input
+                      value={topicTitle}
+                      onChange={(e) => setTopicTitle(e.target.value)}
+                      placeholder="Ex.: Controle de Constitucionalidade"
+                      className="w-full rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] px-3.5 py-2.5 text-sm text-[var(--sinapse-text-primary)] placeholder:text-[var(--sinapse-text-muted)] focus:border-[var(--sinapse-accent)] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-[var(--sinapse-text-secondary)]">
+                        Tipo de estudo
+                      </label>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {STUDY_TYPE_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setStudyType(opt.value)}
+                            className={`cursor-pointer rounded-xl border px-2.5 py-2 text-xs font-medium transition-colors ${
+                              studyType === opt.value
+                                ? 'border-[var(--sinapse-accent)] bg-[var(--sinapse-accent-soft)] text-[var(--sinapse-accent)]'
+                                : 'border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] text-[var(--sinapse-text-secondary)]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-[var(--sinapse-text-secondary)]">
+                        Modo do relógio
+                      </label>
+                      <div className="grid grid-cols-1 gap-1.5">
+                        {(['POMODORO', 'STOPWATCH'] as const).map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => setMode(m)}
+                            className={`cursor-pointer rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors ${
+                              mode === m
+                                ? 'border-[var(--sinapse-accent)] bg-[var(--sinapse-accent-soft)] text-[var(--sinapse-accent)]'
+                                : 'border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)] text-[var(--sinapse-text-secondary)]'
+                            }`}
+                          >
+                            {m === 'POMODORO'
+                              ? `Pomodoro (${profile?.payload.routine.pomodoroFocusMinutes ?? 50}m)`
+                              : 'Cronômetro livre'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end pt-2">
+                    <MagneticButton variant="primary" onClick={handleStart}>
+                      <Play className="h-4 w-4 fill-current" />
+                      Começar cronômetro
+                    </MagneticButton>
+                  </div>
+                </div>
+              )}
+            </LiquidGlassSurface>
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
+  );
+}
