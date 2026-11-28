@@ -39,14 +39,29 @@ function createUnavailableRepositories(): AppRepositories {
 }
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
+  const loggerConfig =
+    options.logger === false
+      ? false
+      : {
+          level: env.NODE_ENV === 'development' ? 'info' : 'warn',
+          redact: {
+            paths: [
+              'req.headers.authorization',
+              'req.headers.cookie',
+              'res.headers["set-cookie"]',
+              'body.password',
+            ],
+            censor: '[REDACTED]',
+          },
+        };
+
   const app = Fastify({
     logger:
-      options.logger ??
-      (env.NODE_ENV === 'development'
-        ? {
-            level: 'info',
-          }
-        : env.NODE_ENV !== 'test'),
+      options.logger === true || options.logger === undefined
+        ? env.NODE_ENV === 'test' && options.logger === undefined
+          ? false
+          : loggerConfig
+        : false,
   });
 
   app.setValidatorCompiler(validatorCompiler);
@@ -56,7 +71,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await registerRequestContext(app);
   await registerSecurityPlugins(app);
   app.addHook('preValidation', verifyCsrfOrigin);
-  await registerSwagger(app);
+  if (env.ENABLE_SWAGGER) {
+    await registerSwagger(app);
+  }
 
   const prisma = getPrismaClient();
   const repositories =

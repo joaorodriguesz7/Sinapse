@@ -8,10 +8,18 @@ dist/
 build/
 *.tsbuildinfo
 
-# Environment
+# Environment & Secrets (bloqueia qualquer .env real, mantendo apenas os templates .env.example)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!apps/*/.env.example
+.vercel/
+*.pem
+*.key
+*.p12
+*.crt
+*.dump
+*.sqlite*
 
 # Logs & OS
 logs/
@@ -23,6 +31,3 @@ npm-debug.log*
 coverage/
 playwright-report/
 test-results/
-
-# Prisma
-apps/api/prisma/dev.db

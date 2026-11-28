@@ -5,6 +5,10 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3333),
   HOST: z.string().default('0.0.0.0'),
+  ENABLE_SWAGGER: z
+    .string()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true' || v === '1')),
   DATABASE_URL: z.string().optional().default(''),
   JWT_ACCESS_SECRET: z
     .string()
@@ -22,6 +26,58 @@ const envSchema = z.object({
   DEFAULT_TIMEZONE: z.string().default('America/Sao_Paulo'),
 });
 
+export type AppEnv = Omit<z.infer<typeof envSchema>, 'ENABLE_SWAGGER'> & {
+  ENABLE_SWAGGER: boolean;
+};
+
+const WEAK_SECRET_MARKERS = ['dev-only', 'change-me', 'substitua', 'example', 'secret-minimum'];
+
+function isWeakSecret(secret: string): boolean {
+  if (secret.length < 32) return true;
+  const lower = secret.toLowerCase();
+  return WEAK_SECRET_MARKERS.some((marker) => lower.includes(marker));
+}
+
+/**
+ * Impede boot em produção com segredos fracos/padrão, CORS aberto ou banco sem credencial própria.
+ */
+export function validateRuntimeEnv(config: AppEnv): void {
+  if (config.NODE_ENV !== 'production') {
+    return;
+  }
+
+  if (!config.DATABASE_URL || config.DATABASE_URL.includes('sinapse:sinapse@localhost')) {
+    throw new Error(
+      'Segurança: DATABASE_URL ausente ou usando credenciais padrão de desenvolvimento em produção.',
+    );
+  }
+
+  const secrets = [
+    { name: 'JWT_ACCESS_SECRET', value: config.JWT_ACCESS_SECRET },
+    { name: 'JWT_REFRESH_SECRET', value: config.JWT_REFRESH_SECRET },
+    { name: 'COOKIE_SECRET', value: config.COOKIE_SECRET },
+  ];
+
+  for (const item of secrets) {
+    if (isWeakSecret(item.value)) {
+      throw new Error(
+        `Segurança: ${item.name} deve ter ao menos 32 caracteres aleatórios e não usar valores de exemplo em produção.`,
+      );
+    }
+  }
+
+  const uniqueSecrets = new Set(secrets.map((s) => s.value));
+  if (uniqueSecrets.size !== secrets.length) {
+    throw new Error(
+      'Segurança: JWT_ACCESS_SECRET, JWT_REFRESH_SECRET e COOKIE_SECRET devem ser distintos entre si.',
+    );
+  }
+
+  if (config.CORS_ORIGIN.split(',').some((o) => o.trim() === '*')) {
+    throw new Error('Segurança: CORS_ORIGIN não pode usar wildcard "*" em produção.');
+  }
+}
+
 const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
@@ -29,7 +85,17 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const env = parsed.data;
+export const env: AppEnv = {
+  ...parsed.data,
+  ENABLE_SWAGGER: parsed.data.ENABLE_SWAGGER ?? parsed.data.NODE_ENV !== 'production',
+};
+
+try {
+  validateRuntimeEnv(env);
+} catch (err) {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+}
 
 export function getAllowedOrigins(): string[] {
   return env.CORS_ORIGIN.split(',')

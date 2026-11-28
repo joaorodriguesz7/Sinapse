@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { getAllowedOrigins } from '../config/env.js';
+import { env, getAllowedOrigins } from '../config/env.js';
 import { AppError } from '../domain/errors.js';
-import { ACCESS_COOKIE_NAME, verifyAccessToken } from '../lib/jwt.js';
+import { ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME, verifyAccessToken } from '../lib/jwt.js';
 
 export interface AuthenticatedUserContext {
   id: string;
@@ -50,7 +50,8 @@ export async function requireAuth(request: FastifyRequest, _reply: FastifyReply)
 
 /**
  * Proteção CSRF em profundidade para requisições autenticadas por cookies:
- * quando o navegador envia o header Origin em mutações, garante que pertence à allowlist.
+ * - quando o navegador envia Origin em mutações, garante que pertence à allowlist;
+ * - em produção, se vier com cookie de sessão e sem Origin, exige o header X-Requested-With: Sinapse.
  */
 export async function verifyCsrfOrigin(
   request: FastifyRequest,
@@ -62,12 +63,22 @@ export async function verifyCsrfOrigin(
   }
 
   const origin = request.headers.origin;
-  if (!origin) {
+  if (origin) {
+    const allowed = getAllowedOrigins();
+    if (!allowed.includes(origin)) {
+      throw new AppError('Origem da requisição não permitida.', 403, 'CSRF_ORIGIN_REJECTED');
+    }
     return;
   }
 
-  const allowed = getAllowedOrigins();
-  if (!allowed.includes(origin)) {
-    throw new AppError('Origem da requisição não permitida.', 403, 'CSRF_ORIGIN_REJECTED');
+  const hasSessionCookie =
+    Boolean(request.cookies[ACCESS_COOKIE_NAME]) ||
+    Boolean(request.cookies[REFRESH_COOKIE_NAME]);
+
+  if (env.NODE_ENV === 'production' && hasSessionCookie) {
+    const requestedWith = request.headers['x-requested-with'];
+    if (requestedWith !== 'Sinapse') {
+      throw new AppError('Cabeçalho anti-CSRF ausente.', 403, 'CSRF_HEADER_REQUIRED');
+    }
   }
 }
