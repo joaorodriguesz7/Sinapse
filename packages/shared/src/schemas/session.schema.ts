@@ -30,6 +30,68 @@ export const activeTimerStateSchema = z.object({
 
 export type ActiveTimerState = z.infer<typeof activeTimerStateSchema>;
 
+export const sessionStatusSchema = z.enum(['RUNNING', 'PAUSED', 'COMPLETED', 'CANCELLED']);
+export type SessionStatus = z.infer<typeof sessionStatusSchema>;
+
+export const startSessionInputSchema = z.object({
+  subjectId: z.string().min(1, 'Selecione uma disciplina'),
+  topicId: z.string().nullable().optional().default(null),
+  studyType: studyTypeSchema.default('THEORY'),
+  mode: studyTimerModeSchema.default('POMODORO'),
+  notes: z.string().max(2000).optional().default(''),
+});
+
+export type StartSessionInput = z.infer<typeof startSessionInputSchema>;
+
+export const finishSessionInputSchema = z.object({
+  notes: z.string().max(2000).optional(),
+});
+
+export const manualSessionInputSchema = z
+  .object({
+    subjectId: z.string().min(1, 'Selecione uma disciplina'),
+    topicId: z.string().nullable().optional().default(null),
+    studyType: studyTypeSchema.default('THEORY'),
+    startedAtIso: z.string().datetime('Data/hora inicial inválida'),
+    endedAtIso: z.string().datetime('Data/hora final inválida'),
+    pausedMinutes: z.number().int().min(0).max(720).default(0),
+    notes: z.string().max(2000).optional().default(''),
+  })
+  .refine((data) => new Date(data.endedAtIso).getTime() > new Date(data.startedAtIso).getTime(), {
+    message: 'O horário de término deve ser posterior ao início',
+    path: ['endedAtIso'],
+  });
+
+export type ManualSessionInput = z.infer<typeof manualSessionInputSchema>;
+
+export const studySessionItemSchema = z.object({
+  id: z.string(),
+  subjectId: z.string(),
+  subjectName: z.string(),
+  subjectColor: z.string(),
+  topicId: z.string().nullable(),
+  topicTitle: z.string().nullable(),
+  studyType: studyTypeSchema,
+  mode: studyTimerModeSchema,
+  status: sessionStatusSchema,
+  startedAt: z.string(),
+  endedAt: z.string().nullable(),
+  pausedAt: z.string().nullable(),
+  totalPausedSeconds: z.number().int().nonnegative(),
+  netDurationSeconds: z.number().int().nonnegative(),
+  pauseLog: z.array(pauseIntervalSchema),
+  notes: z.string().nullable(),
+  isManual: z.boolean(),
+});
+
+export type StudySessionItem = z.infer<typeof studySessionItemSchema>;
+
+export const studySessionListQuerySchema = z.object({
+  subjectId: z.string().optional(),
+  studyType: studyTypeSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(40),
+});
+
 /**
  * Calcula exatamente os segundos líquidos estudados a partir de timestamps reais,
  * garantindo que períodos pausados nunca sejam somados ao tempo líquido e que

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check, Sparkles } from 'lucide-react';
 import {
@@ -11,6 +12,7 @@ import {
   type StudyObjective,
 } from '@sinapse/shared';
 import { LiquidGlassSurface, MagneticButton, SinapseLogo } from '@sinapse/ui';
+import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { submitOnboardingPreview } from '@/services/dashboard.service';
@@ -28,6 +30,8 @@ const INITIAL_SUBJECTS: OnboardingSubject[] = [
 
 export function OnboardingPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { isAuthenticated, refreshUser } = useAuth();
   const { theme, glassQuality, setTheme, setGlassQuality } = useTheme();
   const { saveOnboardingProfile, profile } = useWorkspace();
 
@@ -129,8 +133,12 @@ export function OnboardingPage() {
 
     setIsGenerating(true);
     try {
-      const preview = await submitOnboardingPreview(parsed.data);
+      const preview = await submitOnboardingPreview(parsed.data, isAuthenticated);
       saveOnboardingProfile(parsed.data, preview);
+      if (isAuthenticated) {
+        await refreshUser();
+        await queryClient.invalidateQueries();
+      }
       navigate('/app');
     } finally {
       setIsGenerating(false);

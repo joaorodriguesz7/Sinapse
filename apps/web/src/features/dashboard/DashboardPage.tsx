@@ -27,6 +27,7 @@ import {
   SurfaceCard,
 } from '@sinapse/ui';
 import { PageTransition } from '@/components/PageTransition';
+import { useAuth } from '@/contexts/AuthContext';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { DailyPlanCard } from './DailyPlanCard';
@@ -43,29 +44,40 @@ const PERIOD_OPTIONS: Array<{ value: DashboardPeriod; label: string }> = [
 export function DashboardPage() {
   const [period, setPeriod] = useState<DashboardPeriod>('7d');
   const { data, isLoading } = useDashboardData(period);
+  const { user, isAuthenticated } = useAuth();
   const { openQuickSession, profile } = useWorkspace();
 
   return (
     <PageTransition>
       <div className="space-y-4">
-        {/* Banner Explícito de Dados Demonstrativos (Fase 1) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--sinapse-accent)]/25 bg-[var(--sinapse-accent-soft)] px-4 py-2.5 text-xs">
-          <div className="flex items-center gap-2.5 text-[var(--sinapse-text-primary)]">
-            <Info className="h-4 w-4 shrink-0 text-[var(--sinapse-accent)]" />
-            <span>
-              <strong>Modo demonstração (Fase 1):</strong> os indicadores abaixo usam dados
-              demonstrativos identificados (origem:{' '}
-              <code className="font-mono">{data?.dataSource ?? 'carregando'}</code>) e já refletem
-              metas, disciplinas e prova do seu Onboarding.
-            </span>
+        {/* Banner Explícito de Dados Demonstrativos (quando visitante) */}
+        {!data || data.isDemo ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--sinapse-accent)]/25 bg-[var(--sinapse-accent-soft)] px-4 py-2.5 text-xs">
+            <div className="flex items-center gap-2.5 text-[var(--sinapse-text-primary)]">
+              <Info className="h-4 w-4 shrink-0 text-[var(--sinapse-accent)]" />
+              <span>
+                <strong>Modo demonstração:</strong> os indicadores abaixo usam dados demonstrativos
+                identificados (origem:{' '}
+                <code className="font-mono">{data?.dataSource ?? 'carregando'}</code>) e já
+                refletem metas, disciplinas e prova do seu Onboarding.
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <Link
+                to="/entrar"
+                className="font-semibold text-[var(--sinapse-text-primary)] underline-offset-4 hover:underline"
+              >
+                Entrar / Salvar na nuvem
+              </Link>
+              <Link
+                to="/onboarding"
+                className="font-medium text-[var(--sinapse-accent)] underline-offset-4 hover:underline"
+              >
+                {profile ? 'Ajustar perfil' : 'Personalizar com Onboarding'}
+              </Link>
+            </div>
           </div>
-          <Link
-            to="/onboarding"
-            className="font-medium text-[var(--sinapse-accent)] underline-offset-4 hover:underline"
-          >
-            {profile ? 'Ajustar perfil do onboarding' : 'Personalizar com Onboarding'}
-          </Link>
-        </div>
+        ) : null}
 
         {/* Cabeçalho do Dashboard + Filtros de Período + Ação Rápida */}
         <div className="flex flex-wrap items-end justify-between gap-4 pt-1">
@@ -74,7 +86,11 @@ export function DashboardPage() {
               Visão Geral · {data?.timezone ?? 'America/Sao_Paulo'}
             </p>
             <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">
-              {profile ? `Olá, ${profile.payload.studentName}` : 'Central de Estudos'}
+              {isAuthenticated && user
+                ? `Olá, ${user.name}`
+                : profile
+                  ? `Olá, ${profile.payload.studentName}`
+                  : 'Central de Estudos'}
             </h1>
           </div>
 
@@ -290,11 +306,11 @@ export function DashboardPage() {
                       Melhor desempenho
                     </span>
                     <span className="font-mono font-semibold text-[var(--sinapse-text-primary)]">
-                      {data.bestSubject.accuracyPercent}%
+                      {data.bestSubject ? `${data.bestSubject.accuracyPercent}%` : '—'}
                     </span>
                   </div>
                   <p className="mt-1 text-sm font-semibold text-[var(--sinapse-text-primary)]">
-                    {data.bestSubject.name}
+                    {data.bestSubject?.name ?? 'Cadastre disciplinas para comparar'}
                   </p>
                 </div>
 
@@ -305,11 +321,11 @@ export function DashboardPage() {
                       Requer atenção
                     </span>
                     <span className="font-mono font-semibold text-[var(--sinapse-text-primary)]">
-                      {data.worstSubject.accuracyPercent}%
+                      {data.worstSubject ? `${data.worstSubject.accuracyPercent}%` : '—'}
                     </span>
                   </div>
                   <p className="mt-1 text-sm font-semibold text-[var(--sinapse-text-primary)]">
-                    {data.worstSubject.name}
+                    {data.worstSubject?.name ?? 'Sem dados suficientes'}
                   </p>
                 </div>
               </SurfaceCard>

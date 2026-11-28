@@ -22,13 +22,14 @@ Este roadmap organiza o desenvolvimento incremental do **Sinapse** em cinco fase
 
 ---
 
-## Fase 2 — Funcionalidades Essenciais (Backend Conectado)
+## Fase 2 — Funcionalidades Essenciais (Backend Conectado) *(Implementada)*
 
-- [ ] Fluxo completo de autenticação: cadastro, login, logout, `/auth/me`, rotação de refresh tokens via cookies `HttpOnly` e isolamento por usuário.
-- [ ] Persistência do Onboarding diretamente nas tabelas `UserPreferences`, `Exam`, `Subject` e `StudyGoal`.
-- [ ] CRUD completo de Disciplinas e Assuntos hierárquicos + importação de editais em CSV.
-- [ ] Cronômetro completo de Sessões de Estudo (Tradicional, Pomodoro, Tela Cheia, recuperação via backend + `localStorage`, registro manual e histórico).
-- [ ] Módulo de Metas conectado ao PostgreSQL e Dashboard 100% alimentado por dados reais.
+- [x] Fluxo completo de autenticação: cadastro, login, logout, `/auth/me`, rotação de refresh tokens com detecção de reuso (`familyId`) via cookies `HttpOnly`, Argon2id e isolamento por usuário.
+- [x] Migration SQL inicial gerada em `apps/api/prisma/migrations/20261128000000_init/migration.sql` e repositórios Prisma completos.
+- [x] Persistência do Onboarding diretamente nas tabelas `UserPreferences`, `Exam`, `Subject` e `StudyGoal` (`POST /api/v1/onboarding/complete`).
+- [x] CRUD completo de Disciplinas e Assuntos hierárquicos + importação de editais em CSV (`POST /api/v1/subjects/import-csv`).
+- [x] Cronômetro completo de Sessões de Estudo (Tradicional, Pomodoro personalizável, Modo Foco Tela Cheia, recuperação após reload, registro manual e histórico).
+- [x] Módulo de Metas conectado ao PostgreSQL com cálculo dinâmico de progresso e Dashboard conectado via `GET /api/v1/dashboard`.
 
 ---
 

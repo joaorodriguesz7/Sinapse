@@ -10,8 +10,8 @@ export async function registerSwagger(app: FastifyInstance): Promise<void> {
       info: {
         title: 'Sinapse API',
         description:
-          'API REST do Sinapse — Personal Study Workspace (Fase 1: Fundação, Contratos & Demo Engine)',
-        version: '0.1.0',
+          'API REST do Sinapse — Personal Study Workspace (Fase 2: Auth JWT, Disciplinas, Cronômetro, Metas e Dashboard Real)',
+        version: '0.2.0',
       },
       servers: [
         {
@@ -21,8 +21,12 @@ export async function registerSwagger(app: FastifyInstance): Promise<void> {
       ],
       tags: [
         { name: 'System', description: 'Saúde do serviço e metadados da plataforma' },
-        { name: 'Dashboard', description: 'Indicadores e séries temporais (Modo Demonstração na Fase 1)' },
-        { name: 'Onboarding', description: 'Validação e prévia personalizada do plano inicial' },
+        { name: 'Auth', description: 'Cadastro, login, rotação de refresh tokens e sessão' },
+        { name: 'Dashboard', description: 'Indicadores reais e modo demonstração' },
+        { name: 'Onboarding', description: 'Prévia e persistência inicial do plano de estudos' },
+        { name: 'Subjects', description: 'Disciplinas, assuntos hierárquicos e importação CSV' },
+        { name: 'StudySessions', description: 'Cronômetro de horas líquidas, pausas e histórico' },
+        { name: 'Goals', description: 'Metas de estudo e cálculo dinâmico de progresso' },
       ],
     },
     transform: jsonSchemaTransform,

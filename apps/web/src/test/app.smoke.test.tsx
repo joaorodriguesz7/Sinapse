@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { computeNetStudySeconds } from '@sinapse/shared';
+import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { WorkspaceProvider } from '@/contexts/WorkspaceContext';
 import { AppRoutes } from '@/App';
@@ -26,13 +27,15 @@ function renderAt(initialRoute: string) {
   return render(
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <WorkspaceProvider>
-            <MemoryRouter initialEntries={[initialRoute]}>
-              <AppRoutes />
-            </MemoryRouter>
-          </WorkspaceProvider>
-        </ThemeProvider>
+        <AuthProvider>
+          <ThemeProvider>
+            <WorkspaceProvider>
+              <MemoryRouter initialEntries={[initialRoute]}>
+                <AppRoutes />
+              </MemoryRouter>
+            </WorkspaceProvider>
+          </ThemeProvider>
+        </AuthProvider>
       </QueryClientProvider>
     </MotionConfig>,
   );
@@ -65,7 +68,7 @@ describe('Sinapse Web — Fase 1 Smoke Tests', () => {
     renderAt('/app');
 
     expect(await screen.findByText('Horas líquidas hoje')).toBeInTheDocument();
-    expect(screen.getByText(/Modo demonstração \(Fase 1\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Modo demonstração:/i)).toBeInTheDocument();
     expect(screen.getByText('Horas na semana')).toBeInTheDocument();
     expect(screen.getByText('Planejamento do dia')).toBeInTheDocument();
     expect(screen.getByText('Próximas revisões')).toBeInTheDocument();

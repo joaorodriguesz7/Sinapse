@@ -3,6 +3,7 @@ import {
   type OnboardingPayload,
   type OnboardingPreviewResponse,
 } from '@sinapse/shared';
+import type { OnboardingRepository } from '../repositories/contracts.js';
 
 export function generateOnboardingPreview(
   payload: OnboardingPayload,
@@ -51,4 +52,13 @@ export function generateOnboardingPreview(
     reviewScheduleDays: payload.routine.reviewIntervalsDays,
     timezone: payload.routine.timezone,
   };
+}
+
+export async function completeUserOnboarding(
+  onboardingRepo: OnboardingRepository,
+  userId: string,
+  payload: OnboardingPayload,
+): Promise<OnboardingPreviewResponse> {
+  await onboardingRepo.saveCompletedOnboarding(userId, payload);
+  return generateOnboardingPreview(payload);
 }

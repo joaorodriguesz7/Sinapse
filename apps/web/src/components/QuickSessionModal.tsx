@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { Pause, Play, Square, X, CheckCircle2 } from 'lucide-react';
 import {
@@ -9,7 +10,15 @@ import {
   type StudyType,
 } from '@sinapse/shared';
 import { Badge, LiquidGlassSurface, MagneticButton } from '@sinapse/ui';
+import { useAuth } from '@/contexts/AuthContext';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
+import {
+  finishStudySession,
+  pauseStudySession,
+  resumeStudySession,
+  startStudySession,
+} from '@/services/study-sessions.service';
+import { listSubjects } from '@/services/subjects.service';
 
 const STUDY_TYPE_OPTIONS: Array<{ value: StudyType; label: string }> = [
   { value: 'THEORY', label: 'Teoria' },
@@ -30,6 +39,8 @@ const DEFAULT_SUBJECTS = [
  * e registro de pausas (nunca contabiliza períodos pausados e sobrevive a reloads).
  */
 export function QuickSessionModal() {
+  const queryClient = useQueryClient();
+  const { isAuthenticated } = useAuth();
   const {
     isQuickSessionOpen,
     closeQuickSession,
@@ -40,12 +51,21 @@ export function QuickSessionModal() {
     addRecordedDemoSession,
   } = useWorkspace();
 
+  const { data: liveSubjects = [] } = useQuery({
+    queryKey: ['subjects', isAuthenticated ? 'live' : 'demo'],
+    queryFn: () => listSubjects(isAuthenticated),
+    enabled: isQuickSessionOpen || isAuthenticated,
+  });
+
   const subjects = useMemo(() => {
+    if (liveSubjects.length > 0) {
+      return liveSubjects.map((s) => ({ id: s.id, name: s.name, color: s.color }));
+    }
     if (profile?.payload.subjects.length) {
       return profile.payload.subjects.map((s) => ({ id: s.id, name: s.name, color: s.color }));
     }
     return DEFAULT_SUBJECTS;
-  }, [profile]);
+  }, [liveSubjects, profile]);
 
   const [selectedSubjectId, setSelectedSubjectId] = useState(
     () => prefillSubjectId ?? subjects[0]?.id ?? 'subj-const',
@@ -84,11 +104,25 @@ export function QuickSessionModal() {
 
   const isPaused = Boolean(activeTimer?.activePauseStartedAtMs);
 
-  const handleStart = () => {
+  const handleStart = async () => {
     const subj = subjects.find((s) => s.id === selectedSubjectId) ?? subjects[0]!;
     const now = Date.now();
+    let sessionId = `sess-${now}`;
+
+    if (isAuthenticated) {
+      const created = await startStudySession(true, {
+        subjectId: subj.id,
+        topicId: null,
+        studyType,
+        mode,
+        notes: notes.trim(),
+      });
+      sessionId = created.id;
+      await queryClient.invalidateQueries({ queryKey: ['active-study-session'] });
+    }
+
     const nextTimer: ActiveTimerState = {
-      sessionId: `sess-${now}`,
+      sessionId,
       subjectId: subj.id,
       subjectName: subj.name,
       subjectColor: subj.color,
@@ -106,15 +140,21 @@ export function QuickSessionModal() {
     setSavedNotice(false);
   };
 
-  const handlePauseToggle = () => {
+  const handlePauseToggle = async () => {
     if (!activeTimer) return;
     const now = Date.now();
     if (activeTimer.activePauseStartedAtMs === null) {
+      if (isAuthenticated) {
+        await pauseStudySession(true, activeTimer.sessionId);
+      }
       setActiveTimer({
         ...activeTimer,
         activePauseStartedAtMs: now,
       });
     } else {
+      if (isAuthenticated) {
+        await resumeStudySession(true, activeTimer.sessionId);
+      }
       setActiveTimer({
         ...activeTimer,
         pauses: [
@@ -127,7 +167,7 @@ export function QuickSessionModal() {
     setNowMs(now);
   };
 
-  const handleFinish = () => {
+  const handleFinish = async () => {
     if (!activeTimer) return;
     const now = Date.now();
     const finalSeconds = computeNetStudySeconds(
@@ -137,17 +177,26 @@ export function QuickSessionModal() {
       activeTimer.activePauseStartedAtMs,
     );
 
-    addRecordedDemoSession({
-      id: activeTimer.sessionId,
-      subjectId: activeTimer.subjectId,
-      subjectName: activeTimer.subjectName,
-      subjectColor: activeTimer.subjectColor,
-      topicTitle: activeTimer.topicTitle || 'Sessão livre de foco',
-      studyType: activeTimer.studyType,
-      netSeconds: Math.max(1, finalSeconds),
-      finishedAtIso: new Date(now).toISOString(),
-      notes: notes || activeTimer.notes,
-    });
+    if (isAuthenticated) {
+      await finishStudySession(true, activeTimer.sessionId, notes || activeTimer.notes);
+      await queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      await queryClient.invalidateQueries({ queryKey: ['study-sessions'] });
+      await queryClient.invalidateQueries({ queryKey: ['active-study-session'] });
+      await queryClient.invalidateQueries({ queryKey: ['goals'] });
+      await queryClient.invalidateQueries({ queryKey: ['subjects'] });
+    } else {
+      addRecordedDemoSession({
+        id: activeTimer.sessionId,
+        subjectId: activeTimer.subjectId,
+        subjectName: activeTimer.subjectName,
+        subjectColor: activeTimer.subjectColor,
+        topicTitle: activeTimer.topicTitle || 'Sessão livre de foco',
+        studyType: activeTimer.studyType,
+        netSeconds: Math.max(1, finalSeconds),
+        finishedAtIso: new Date(now).toISOString(),
+        notes: notes || activeTimer.notes,
+      });
+    }
 
     setActiveTimer(null);
     setSavedNotice(true);

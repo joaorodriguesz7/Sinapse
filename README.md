@@ -2,7 +2,7 @@
 
 O **Sinapse** é uma plataforma web full-stack de gerenciamento, planejamento e acompanhamento de estudos, voltada para estudantes universitários, concurseiros e autodidatas que buscam organização, precisão em horas líquidas e estética editorial inspirada no Apple Liquid Glass e no Cosmos.
 
-> **Status atual:** **Fase 1 — Fundação concluída** (Monorepo, Design System + Liquid Glass, Landing Page, Onboarding interativo em 5 etapas, Dashboard Bento Grid com dados demonstrativos identificados, API modular em Fastify 5 + Swagger e schema Prisma completo com 15 entidades).
+> **Status atual:** **Fase 2 — Funcionalidades Essenciais concluída** (Autenticação JWT + Refresh Token Rotation com Argon2id e cookies `HttpOnly`, persistência do Onboarding, Disciplinas + Assuntos hierárquicos + Importação CSV, Cronômetro completo com Pomodoro/Tela Cheia/Registro Manual, Metas com progresso dinâmico e Dashboard conectado ao PostgreSQL).
 
 ---
 

@@ -16,7 +16,12 @@ export async function fetchDashboardSummary(
   period: DashboardPeriod,
   profile: StoredWorkspaceProfile | null,
   extraSecondsToday: number,
+  isAuthenticated = false,
 ): Promise<DashboardSummary> {
+  if (isAuthenticated) {
+    return apiRequest<DashboardSummary>(`/api/v1/dashboard?period=${period}`);
+  }
+
   let base: DashboardSummary;
 
   if (!HAS_CONFIGURED_API) {
@@ -34,7 +39,15 @@ export async function fetchDashboardSummary(
 
 export async function submitOnboardingPreview(
   payload: OnboardingPayload,
+  isAuthenticated = false,
 ): Promise<OnboardingPreviewResponse> {
+  if (isAuthenticated && HAS_CONFIGURED_API) {
+    return apiRequest<OnboardingPreviewResponse>('/api/v1/onboarding/complete', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
   if (!HAS_CONFIGURED_API) {
     return buildLocalOnboardingPreview(payload);
   }

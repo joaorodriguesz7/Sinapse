@@ -18,14 +18,14 @@ export async function getHealthStatus(): Promise<HealthResponse> {
 export function getApiMeta(): MetaResponse {
   return {
     name: 'Sinapse API',
-    phase: 'Fase 1 — Fundação',
+    phase: 'Fase 2 — Funcionalidades Essenciais',
     environment: env.NODE_ENV,
     defaultTimezone: env.DEFAULT_TIMEZONE,
     docsPath: '/docs',
     capabilities: {
       demoDashboard: true,
       onboardingPreview: true,
-      authJwtCookies: 'ready-in-phase-2',
+      authJwtCookies: 'active',
       aiAssistantContract: 'interface-only',
     },
   };

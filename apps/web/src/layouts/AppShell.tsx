@@ -10,6 +10,8 @@ import {
   ChevronRight,
   Command,
   LayoutDashboard,
+  LogIn,
+  LogOut,
   Menu,
   Play,
   Repeat,
@@ -26,6 +28,7 @@ import { Badge, LiquidGlassSurface, MagneticButton, SinapseLogo } from '@sinapse
 import { CommandPalette } from '@/components/CommandPalette';
 import { QuickSessionModal } from '@/components/QuickSessionModal';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { useAuth } from '@/contexts/AuthContext';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useCommandPalette } from '@/hooks/useCommandPalette';
 
@@ -48,6 +51,7 @@ export function AppShell() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const commandPalette = useCommandPalette();
+  const { user, isAuthenticated, logout } = useAuth();
   const { activeTimer, openQuickSession, profile } = useWorkspace();
 
   const liveSeconds = activeTimer
@@ -133,18 +137,52 @@ export function AppShell() {
 
             <div className="space-y-2 border-t border-[var(--sinapse-border)] pt-3">
               {!collapsed ? (
-                <button
-                  type="button"
-                  onClick={() => navigate('/onboarding')}
-                  className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)]/60 px-3 py-2 text-left text-xs text-[var(--sinapse-text-secondary)] transition-colors hover:border-[var(--sinapse-border-strong)] hover:text-[var(--sinapse-text-primary)]"
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <Sparkles className="h-3.5 w-3.5 text-[var(--sinapse-accent)]" />
-                    <span className="truncate">
-                      {profile ? profile.payload.studentName : 'Configurar Onboarding'}
-                    </span>
-                  </span>
-                </button>
+                isAuthenticated && user ? (
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)]/60 px-3 py-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-[var(--sinapse-text-primary)]">
+                        {user.name}
+                      </p>
+                      <p className="truncate text-[10px] text-[var(--sinapse-text-muted)]">
+                        {user.email}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void logout()}
+                      aria-label="Sair da conta"
+                      title="Sair da conta"
+                      className="cursor-pointer rounded-lg p-1.5 text-[var(--sinapse-text-secondary)] hover:text-rose-400"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() => navigate('/entrar')}
+                      className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-[var(--sinapse-accent)]/25 bg-[var(--sinapse-accent-soft)] px-3 py-2 text-left text-xs font-medium text-[var(--sinapse-text-primary)] transition-colors hover:border-[var(--sinapse-accent)]"
+                    >
+                      <span className="flex items-center gap-2">
+                        <LogIn className="h-3.5 w-3.5 text-[var(--sinapse-accent)]" />
+                        <span>Entrar / Sincronizar</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/onboarding')}
+                      className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-[var(--sinapse-border)] bg-[var(--sinapse-bg-secondary)]/60 px-3 py-2 text-left text-xs text-[var(--sinapse-text-secondary)] transition-colors hover:border-[var(--sinapse-border-strong)] hover:text-[var(--sinapse-text-primary)]"
+                    >
+                      <span className="flex items-center gap-2 truncate">
+                        <Sparkles className="h-3.5 w-3.5 text-[var(--sinapse-accent)]" />
+                        <span className="truncate">
+                          {profile ? profile.payload.studentName : 'Configurar Onboarding'}
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+                )
               ) : null}
 
               <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between px-1'}`}>
@@ -183,7 +221,9 @@ export function AppShell() {
                   ⌘K
                 </kbd>
               </button>
-              <Badge tone="demo">Fase 1 · Workspace Demonstrativo</Badge>
+              <Badge tone={isAuthenticated ? 'success' : 'demo'}>
+                {isAuthenticated ? 'Sincronizado · PostgreSQL' : 'Modo Demonstrativo'}
+              </Badge>
             </div>
 
             <div className="flex items-center gap-2.5">

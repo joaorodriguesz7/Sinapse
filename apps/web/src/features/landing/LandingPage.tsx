@@ -37,6 +37,12 @@ export function LandingPage() {
 
             <div className="flex items-center gap-2">
               <ThemeToggle compact />
+              <Link
+                to="/entrar"
+                className="hidden rounded-full border border-[var(--sinapse-border)] px-3.5 py-1.5 text-xs font-medium text-[var(--sinapse-text-secondary)] transition-colors hover:border-[var(--sinapse-border-strong)] hover:text-[var(--sinapse-text-primary)] sm:inline-flex"
+              >
+                Entrar
+              </Link>
               <MagneticButton
                 size="sm"
                 variant="primary"
