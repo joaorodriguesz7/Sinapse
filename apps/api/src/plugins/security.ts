@@ -4,6 +4,7 @@ import fastifyHelmet from '@fastify/helmet';
 import fastifyRateLimit from '@fastify/rate-limit';
 import type { FastifyInstance } from 'fastify';
 import { env, getAllowedOrigins } from '../config/env.js';
+import { AppError } from '../domain/errors.js';
 
 export async function registerSecurityPlugins(app: FastifyInstance): Promise<void> {
   const allowedOrigins = getAllowedOrigins();
@@ -18,7 +19,10 @@ export async function registerSecurityPlugins(app: FastifyInstance): Promise<voi
         callback(null, true);
         return;
       }
-      callback(new Error('Origem não autorizada pela política de CORS'), false);
+      callback(
+        new AppError('Origem não autorizada pela política de CORS.', 403, 'CORS_ORIGIN_REJECTED'),
+        false,
+      );
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

@@ -107,7 +107,11 @@ export function getAllowedOrigins(): string[] {
     .filter(Boolean);
 
   if (process.env.VERCEL === '1') {
-    for (const host of [process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]) {
+    for (const host of [
+      process.env.VERCEL_URL,
+      process.env.VERCEL_BRANCH_URL,
+      process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    ]) {
       if (host) {
         const origin = host.startsWith('http') ? host : `https://${host}`;
         if (!configured.includes(origin)) {
