@@ -327,7 +327,17 @@ export function AppShell() {
           {/* Topbar enxuta */}
           <header className="mb-4 flex items-center justify-between gap-3 px-1 pt-1">
             <div className="flex items-center gap-3 md:hidden">
-              <SinapseLogo size={24} showWordmark />
+              <button
+                type="button"
+                onClick={() => {
+                  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+                  window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+                }}
+                aria-label="Voltar ao topo"
+                className="cursor-pointer text-left focus-visible:outline-none"
+              >
+                <SinapseLogo size={24} showWordmark />
+              </button>
             </div>
 
             <div className="hidden items-center gap-2.5 md:flex">

@@ -26,7 +26,15 @@ export function LandingPage() {
           className="flex items-center justify-between rounded-full px-4 py-2.5 sm:px-5"
         >
           <div className="flex items-center justify-between gap-4">
-            <Link to="/" className="focus-visible:outline-none">
+            <Link
+              to="/"
+              onClick={() => {
+                const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+                window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+              }}
+              aria-label="Voltar ao topo da página inicial do Sinapse"
+              className="focus-visible:outline-none"
+            >
               <SinapseLogo size={22} showWordmark />
             </Link>
 
